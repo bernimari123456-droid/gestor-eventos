@@ -4,8 +4,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QComboBox, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
-    QVBoxLayout, QWidget,
+    QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
+    QPushButton, QScrollArea, QVBoxLayout, QWidget,
 )
 
 from controllers import reports
@@ -20,9 +20,17 @@ class ToolsPage(QWidget):
         super().__init__(parent)
         self.session = get_session_factory()()
 
-        layout = QVBoxLayout(self)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        content = QWidget()
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(16)
+        scroll.setWidget(content)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scroll)
 
         title = SectionHeader("Herramientas y datos", accent=PAGE_ACCENTS["tools"])
         layout.addWidget(title)
@@ -59,7 +67,6 @@ class ToolsPage(QWidget):
         self.order_layout.setContentsMargins(0, 6, 0, 0)
         self.order_layout.setSpacing(6)
         ol.addWidget(self.order_container)
-        self._build_order_rows()
         layout.addWidget(order_card)
 
         # --- Copias de seguridad ---
@@ -109,6 +116,12 @@ class ToolsPage(QWidget):
         mw = self.window()
         if hasattr(mw, "_theme"):
             self.sync_appearance(mw._theme, mw._font_size)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        # Las filas de orden necesitan que la página ya esté dentro de MainWindow
+        if self.order_layout.count() == 0:
+            self._build_order_rows()
 
     # -- Orden de secciones --------------------------------------------------
     def _build_order_rows(self) -> None:
