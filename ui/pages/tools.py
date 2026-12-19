@@ -4,13 +4,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+    QComboBox, QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
     QVBoxLayout, QWidget,
 )
 
 from controllers import reports
 from database.seed import seed_if_empty
 from database.session import get_session_factory
+from ui.theme import FONT_SIZES
 from ui.widgets import Card
 
 
@@ -26,6 +27,28 @@ class ToolsPage(QWidget):
         title = QLabel("Herramientas y datos")
         title.setObjectName("sectionTitle")
         layout.addWidget(title)
+
+        # --- Apariencia ---
+        app_card = Card()
+        al = app_card.layout_()
+        al.addWidget(self._label("Apariencia", True))
+        row0 = QHBoxLayout()
+        row0.addWidget(QLabel("Tema:"))
+        self.theme_combo = QComboBox()
+        self.theme_combo.addItem("Oscuro", "dark")
+        self.theme_combo.addItem("Claro", "light")
+        self.theme_combo.currentIndexChanged.connect(self._on_theme_changed)
+        row0.addWidget(self.theme_combo)
+        row0.addSpacing(20)
+        row0.addWidget(QLabel("Tamaño de letra:"))
+        self.font_combo = QComboBox()
+        for name, px in FONT_SIZES.items():
+            self.font_combo.addItem(name, px)
+        self.font_combo.currentIndexChanged.connect(self._on_font_changed)
+        row0.addWidget(self.font_combo)
+        row0.addStretch(1)
+        al.addLayout(row0)
+        layout.addWidget(app_card)
 
         # --- Copias de seguridad ---
         backup_card = Card()
@@ -70,6 +93,35 @@ class ToolsPage(QWidget):
         layout.addWidget(seed_card)
 
         layout.addStretch(1)
+
+        mw = self.window()
+        if hasattr(mw, "_theme"):
+            self.sync_appearance(mw._theme, mw._font_size)
+
+    # -- Apariencia ---------------------------------------------------------
+    def sync_appearance(self, theme: str, font_px: int) -> None:
+        """Actualiza los combos sin disparar los signals (lo llama MainWindow)."""
+        self.theme_combo.blockSignals(True)
+        idx = self.theme_combo.findData(theme)
+        if idx >= 0:
+            self.theme_combo.setCurrentIndex(idx)
+        self.theme_combo.blockSignals(False)
+
+        self.font_combo.blockSignals(True)
+        idx = self.font_combo.findData(font_px)
+        if idx >= 0:
+            self.font_combo.setCurrentIndex(idx)
+        self.font_combo.blockSignals(False)
+
+    def _on_theme_changed(self) -> None:
+        mw = self.window()
+        if hasattr(mw, "set_theme"):
+            mw.set_theme(self.theme_combo.currentData())
+
+    def _on_font_changed(self) -> None:
+        mw = self.window()
+        if hasattr(mw, "set_font_size"):
+            mw.set_font_size(self.font_combo.currentData())
 
     def _label(self, text: str, bold: bool = False) -> QLabel:
         lbl = QLabel(text)

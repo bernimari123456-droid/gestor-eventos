@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DARK_QSS = """
-* { font-family: "Segoe UI", "Inter", sans-serif; font-size: 13px; }
+* { font-family: "Segoe UI", "Inter", sans-serif; font-size: __FS__px; }
 QMainWindow, QDialog { background: #202020; }
 QWidget#central { background: #202020; }
 QWidget#sidebar { background: #2b2b2b; border-right: 1px solid #383838; }
@@ -40,9 +40,9 @@ QHeaderView::section {
     border-bottom: 1px solid #3a3a3a; font-weight: 600;
 }
 QTableWidget::item:selected, QListWidget::item:selected { background: #4cc2ff; color: #00263a; }
-QLabel#cardTitle { color: #9d9d9d; font-size: 12px; }
-QLabel#cardValue { font-size: 26px; font-weight: 700; color: #ffffff; }
-QLabel#sectionTitle { font-size: 18px; font-weight: 600; color: #ffffff; }
+QLabel#cardTitle { color: #9d9d9d; font-size: __FS_SM__px; }
+QLabel#cardValue { font-size: __FS_LG__px; font-weight: 700; color: #ffffff; }
+QLabel#sectionTitle { font-size: __FS_TITLE__px; font-weight: 600; color: #ffffff; }
 QLabel#muted { color: #9d9d9d; }
 QProgressBar {
     background: #2d2d30; border: none; border-radius: 5px; height: 8px;
@@ -67,7 +67,7 @@ QMessageBox { background: #2b2b2b; }
 """
 
 LIGHT_QSS = """
-* { font-family: "Segoe UI", "Inter", sans-serif; font-size: 13px; }
+* { font-family: "Segoe UI", "Inter", sans-serif; font-size: __FS__px; }
 QMainWindow, QDialog { background: #f3f3f3; }
 QWidget#central { background: #f3f3f3; }
 QWidget#sidebar { background: #ebebeb; border-right: 1px solid #d8d8d8; }
@@ -105,9 +105,9 @@ QHeaderView::section {
     border-bottom: 1px solid #e0e0e0; font-weight: 600;
 }
 QTableWidget::item:selected, QListWidget::item:selected { background: #0067c0; color: #ffffff; }
-QLabel#cardTitle { color: #666666; font-size: 12px; }
-QLabel#cardValue { font-size: 26px; font-weight: 700; color: #1b1b1b; }
-QLabel#sectionTitle { font-size: 18px; font-weight: 600; color: #1b1b1b; }
+QLabel#cardTitle { color: #666666; font-size: __FS_SM__px; }
+QLabel#cardValue { font-size: __FS_LG__px; font-weight: 700; color: #1b1b1b; }
+QLabel#sectionTitle { font-size: __FS_TITLE__px; font-weight: 600; color: #1b1b1b; }
 QLabel#muted { color: #666666; }
 QProgressBar {
     background: #e5e5e5; border: none; border-radius: 5px; height: 8px;
@@ -132,5 +132,24 @@ QMessageBox { background: #f3f3f3; }
 """
 
 
-def apply_theme(app, mode: str = "dark") -> None:
-    app.setStyleSheet(DARK_QSS if mode == "dark" else LIGHT_QSS)
+FONT_SIZES = {
+    "Pequeño": 11,
+    "Normal": 13,
+    "Grande": 16,
+    "Muy grande": 20,
+}
+
+
+def apply_theme(app, mode: str = "dark", font_size: int = 13) -> None:
+    qss = DARK_QSS if mode == "dark" else LIGHT_QSS
+    fs = max(9, int(font_size))
+    qss = (qss
+           .replace("__FS_TITLE__", str(fs + 5))
+           .replace("__FS_LG__", str(fs * 2))
+           .replace("__FS_SM__", str(max(8, fs - 1)))
+           .replace("__FS__", str(fs)))
+    app.setStyleSheet(qss)
+    font = app.font()
+    font.setPointSize(max(7, round(fs * 0.75)))
+    font.setFamilies(["Segoe UI", "Inter", "sans-serif"])
+    app.setFont(font)

@@ -20,7 +20,6 @@ def main() -> int:
     from database.seed import seed_if_empty
     from database.session import init_db
     from ui.main_window import MainWindow
-    from ui.theme import apply_theme
 
     init_db()
     seed_if_empty()  # carga datos de ejemplo la primera vez
@@ -28,9 +27,8 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Gestor de Eventos")
     app.setOrganizationName("GestorEventos")
-    apply_theme(app, "dark")
 
-    window = MainWindow()
+    window = MainWindow()  # aplica tema y tamaño de letra guardados
     window.show()
     return app.exec()
 
