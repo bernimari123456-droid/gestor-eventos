@@ -92,8 +92,8 @@ def main() -> None:
     win = MainWindow()
     win.show()
     app.processEvents()
-    for i in range(win.pages.count()):
-        win._switch(i)
+    for key in win.section_keys():
+        win._switch_key(key)
         app.processEvents()
     apply_theme(app, "light")
     win._toggle_theme()

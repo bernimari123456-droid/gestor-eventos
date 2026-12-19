@@ -49,6 +49,19 @@ class ToolsPage(QWidget):
         al.addLayout(row0)
         layout.addWidget(app_card)
 
+        # --- Orden de las secciones ---
+        order_card = Card()
+        ol = order_card.layout_()
+        ol.addWidget(self._label("Orden de las secciones", True))
+        ol.addWidget(self._label("Usa las flechas para subir o bajar cada sección en el menú lateral."))
+        self.order_container = QWidget()
+        self.order_layout = QVBoxLayout(self.order_container)
+        self.order_layout.setContentsMargins(0, 6, 0, 0)
+        self.order_layout.setSpacing(6)
+        ol.addWidget(self.order_container)
+        self._build_order_rows()
+        layout.addWidget(order_card)
+
         # --- Copias de seguridad ---
         backup_card = Card()
         bl = backup_card.layout_()
@@ -96,6 +109,43 @@ class ToolsPage(QWidget):
         mw = self.window()
         if hasattr(mw, "_theme"):
             self.sync_appearance(mw._theme, mw._font_size)
+
+    # -- Orden de secciones --------------------------------------------------
+    def _build_order_rows(self) -> None:
+        while self.order_layout.count():
+            item = self.order_layout.takeAt(0)
+            w = item.widget()
+            if w:
+                w.deleteLater()
+
+        mw = self.window()
+        if not hasattr(mw, "section_keys"):
+            return
+        for key in mw.section_keys():
+            row = QHBoxLayout()
+            lbl = QLabel(mw.section_label(key))
+            lbl.setStyleSheet("font-weight: 600;")
+            row.addWidget(lbl)
+            row.addStretch(1)
+            up = QPushButton("▲")
+            up.setFixedWidth(34)
+            up.setEnabled(mw.can_move(key, -1))
+            up.clicked.connect(lambda _c, k=key: self._move(k, -1))
+            down = QPushButton("▼")
+            down.setFixedWidth(34)
+            down.setEnabled(mw.can_move(key, +1))
+            down.clicked.connect(lambda _c, k=key: self._move(k, +1))
+            row.addWidget(up)
+            row.addWidget(down)
+            wrap = QWidget()
+            wrap.setLayout(row)
+            self.order_layout.addWidget(wrap)
+
+    def _move(self, key: str, delta: int) -> None:
+        mw = self.window()
+        if hasattr(mw, "move_section"):
+            mw.move_section(key, delta)
+        self._build_order_rows()
 
     # -- Apariencia ---------------------------------------------------------
     def sync_appearance(self, theme: str, font_px: int) -> None:
