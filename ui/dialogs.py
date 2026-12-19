@@ -193,7 +193,7 @@ class EventDialog(QDialog):
 
     def __init__(self, parent=None, event: Event | None = None) -> None:
         super().__init__(parent)
-        self.event = event
+        self._event_obj = event  # no usar self.event: colisiona con QObject.event()
         self.setWindowTitle("Editar evento" if event else "Nuevo evento")
         self.setMinimumWidth(520)
 
@@ -262,15 +262,15 @@ class EventDialog(QDialog):
     def _on_save(self) -> None:
         session = _session()
         try:
-            if self.event:
-                err = ev_ctrl.update_event(session, self.event, **self._fields())
-                event = self.event
+            if self._event_obj:
+                err = ev_ctrl.update_event(session, self._event_obj, **self._fields())
+                event = self._event_obj
             else:
                 event, err = ev_ctrl.create_event(session, **self._fields())
             if err:
                 QMessageBox.warning(self, "Datos inválidos", err)
                 return
-            self.event = event
+            self._event_obj = event
             self.accept()
         finally:
             session.close()
@@ -281,7 +281,7 @@ class AttendanceDialog(QDialog):
 
     def __init__(self, parent, event: Event) -> None:
         super().__init__(parent)
-        self.event = event
+        self._event_obj = event  # no usar self.event: colisiona con QObject.event()
         self.setWindowTitle(f"Añadir asistente — {event.title}")
         self.setMinimumWidth(440)
 
@@ -341,7 +341,7 @@ class AttendanceDialog(QDialog):
     def _on_save(self) -> None:
         session = _session()
         try:
-            event = session.get(Event, self.event.id)
+            event = session.get(Event, self._event_obj.id)
             person_id = self.person_combo.currentData()
             if person_id is None:
                 person, err = att_ctrl.quick_create_person(
