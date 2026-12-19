@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QComboBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QComboBox, QHBoxLayout, QHeaderView, QLineEdit,
     QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -11,6 +11,7 @@ from controllers import people as ppl_ctrl
 from database.models import Person
 from database.session import get_session_factory
 from ui.dialogs import PersonDialog, PersonProfileDialog, ask_confirm
+from ui.widgets import PAGE_ACCENTS, Avatar, SectionHeader
 
 
 class PeoplePage(QWidget):
@@ -23,8 +24,8 @@ class PeoplePage(QWidget):
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(12)
 
-        title = QLabel("Directorio de personas")
-        title.setObjectName("sectionTitle")
+        accent = PAGE_ACCENTS["people"]
+        title = SectionHeader("Directorio de personas", accent=accent)
         layout.addWidget(title)
 
         # Barra de búsqueda y filtros
@@ -67,6 +68,7 @@ class PeoplePage(QWidget):
         self.table.setAlternatingRowColors(True)
         self.table.itemDoubleClicked.connect(lambda _i: self._open_profile())
         self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(38)
         layout.addWidget(self.table, 1)
 
         self.refresh()
@@ -95,6 +97,9 @@ class PeoplePage(QWidget):
                 empresa, p.tags or "—",
             ]
             for col, val in enumerate(values):
+                if col == 0:
+                    self.table.setCellWidget(row, col, Avatar(p.full_name, p.first_name))
+                    continue
                 item = QTableWidgetItem(val)
                 item.setData(Qt.ItemDataRole.UserRole, p.id)
                 self.table.setItem(row, col, item)

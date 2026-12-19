@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QVBoxLayout, QWidget,
+    QHBoxLayout, QListWidget, QListWidgetItem, QVBoxLayout, QWidget,
 )
 
 from controllers import events as ev_ctrl
@@ -11,7 +11,7 @@ from controllers import people as ppl_ctrl
 from database.models import Event, EventStatus
 from database.session import get_session_factory
 from ui.dialogs import EventDetailDialog
-from ui.widgets import Card, SectionHeader, StatCard
+from ui.widgets import PAGE_ACCENTS, SectionHeader, StatCard
 
 
 class DashboardPage(QWidget):
@@ -22,22 +22,22 @@ class DashboardPage(QWidget):
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(16)
 
-        title = QLabel("Panel de control")
-        title.setObjectName("sectionTitle")
+        accent = PAGE_ACCENTS["dashboard"]
+        title = SectionHeader("Panel de control", accent=accent)
         layout.addWidget(title)
 
         # Tarjetas de resumen
         cards = QHBoxLayout()
         cards.setSpacing(14)
-        self.card_people = StatCard("Personas registradas", "👥")
-        self.card_events = StatCard("Próximos eventos", "📅")
-        self.card_rate = StatCard("Tasa media de asistencia", "✔")
+        self.card_people = StatCard("Personas registradas", "👥", accent=PAGE_ACCENTS["people"])
+        self.card_events = StatCard("Próximos eventos", "📅", accent=PAGE_ACCENTS["events"])
+        self.card_rate = StatCard("Tasa media de asistencia", "✔", accent=PAGE_ACCENTS["tools"])
         for c in (self.card_people, self.card_events, self.card_rate):
             cards.addWidget(c)
         layout.addLayout(cards)
 
         # Eventos de esta semana
-        header = SectionHeader("Eventos de esta semana")
+        header = SectionHeader("Eventos de esta semana", accent=accent)
         layout.addWidget(header)
         self.week_list = QListWidget()
         self.week_list.itemDoubleClicked.connect(self._open_event)

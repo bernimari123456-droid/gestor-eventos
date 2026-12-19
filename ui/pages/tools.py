@@ -12,7 +12,7 @@ from controllers import reports
 from database.seed import seed_if_empty
 from database.session import get_session_factory
 from ui.theme import FONT_SIZES
-from ui.widgets import Card
+from ui.widgets import PAGE_ACCENTS, Card, SectionHeader
 
 
 class ToolsPage(QWidget):
@@ -24,8 +24,7 @@ class ToolsPage(QWidget):
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(16)
 
-        title = QLabel("Herramientas y datos")
-        title.setObjectName("sectionTitle")
+        title = SectionHeader("Herramientas y datos", accent=PAGE_ACCENTS["tools"])
         layout.addWidget(title)
 
         # --- Apariencia ---

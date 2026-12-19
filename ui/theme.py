@@ -12,6 +12,11 @@ QPushButton#navButton {
 }
 QPushButton#navButton:hover { background: #383838; color: #ffffff; }
 QPushButton#navButton[active="true"] { background: #3f3f46; color: #ffffff; font-weight: 600; }
+QPushButton#navButton { border-left: 3px solid transparent; }
+QPushButton#navButton[active="true"][page="dashboard"] { border-left-color: #4cc2ff; }
+QPushButton#navButton[active="true"][page="people"] { border-left-color: #6ccb5f; }
+QPushButton#navButton[active="true"][page="events"] { border-left-color: #ff9f43; }
+QPushButton#navButton[active="true"][page="tools"] { border-left-color: #b388ff; }
 QPushButton {
     background: #3f3f46; border: 1px solid #4a4a4a; border-radius: 6px;
     padding: 7px 14px; color: #ffffff;
@@ -77,6 +82,11 @@ QPushButton#navButton {
 }
 QPushButton#navButton:hover { background: #e0e0e0; color: #000000; }
 QPushButton#navButton[active="true"] { background: #ffffff; color: #000000; font-weight: 600; }
+QPushButton#navButton { border-left: 3px solid transparent; }
+QPushButton#navButton[active="true"][page="dashboard"] { border-left-color: #4cc2ff; }
+QPushButton#navButton[active="true"][page="people"] { border-left-color: #6ccb5f; }
+QPushButton#navButton[active="true"][page="events"] { border-left-color: #ff9f43; }
+QPushButton#navButton[active="true"][page="tools"] { border-left-color: #b388ff; }
 QPushButton {
     background: #ffffff; border: 1px solid #d1d1d1; border-radius: 6px;
     padding: 7px 14px; color: #1b1b1b;

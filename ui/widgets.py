@@ -6,6 +6,19 @@ from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QProgressBar, QVBoxLayout, QWidget,
 )
 
+# Color de acento por sección de la app
+PAGE_ACCENTS = {
+    "dashboard": "#4cc2ff",
+    "people": "#6ccb5f",
+    "events": "#ff9f43",
+    "tools": "#b388ff",
+}
+
+AVATAR_PALETTE = [
+    "#4cc2ff", "#6ccb5f", "#ff9f43", "#b388ff",
+    "#ef5350", "#26c6da", "#ec407a", "#8d6e63",
+]
+
 
 class Card(QFrame):
     """Contenedor con aspecto de tarjeta redondeada."""
@@ -26,12 +39,15 @@ class Card(QFrame):
 
 
 class StatCard(Card):
-    def __init__(self, title: str, icon_text: str = "", parent: QWidget | None = None) -> None:
+    def __init__(self, title: str, icon_text: str = "", accent: str = "#4cc2ff",
+                 parent: QWidget | None = None) -> None:
         super().__init__(parent)
         row = QHBoxLayout()
         if icon_text:
             icon = QLabel(icon_text)
-            icon.setStyleSheet("font-size: 22px;")
+            icon.setStyleSheet(
+                f"font-size: 22px; background: {accent}22; border-radius: 10px; padding: 6px;"
+            )
             icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
             row.addWidget(icon)
         texts = QVBoxLayout()
@@ -39,6 +55,7 @@ class StatCard(Card):
         self.title_label.setObjectName("cardTitle")
         self.value_label = QLabel("0")
         self.value_label.setObjectName("cardValue")
+        self.value_label.setStyleSheet(f"color: {accent};")
         texts.addWidget(self.title_label)
         texts.addWidget(self.value_label)
         row.addLayout(texts, 1)
@@ -70,9 +87,10 @@ class CapacityBar(QWidget):
         if capacity:
             pct = min(100, int(100 * confirmed / capacity))
             self.bar.setValue(pct)
-            self.bar.setProperty("danger", pct >= 90)
-            self.bar.style().unpolish(self.bar)
-            self.bar.style().polish(self.bar)
+            color = "#6ccb5f" if pct < 70 else ("#ff9f43" if pct < 90 else "#e81123")
+            self.bar.setStyleSheet(
+                f"QProgressBar::chunk {{ background: {color}; border-radius: 5px; }}"
+            )
             self.label.setText(f"{confirmed} / {capacity} plazas ({pct}%)")
         else:
             self.bar.setValue(0)
@@ -80,15 +98,49 @@ class CapacityBar(QWidget):
 
 
 class SectionHeader(QWidget):
-    def __init__(self, title: str, parent: QWidget | None = None) -> None:
+    def __init__(self, title: str, accent: str = "#4cc2ff", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(10)
+
+        texts = QVBoxLayout()
+        texts.setSpacing(4)
         label = QLabel(title)
         label.setObjectName("sectionTitle")
-        layout.addWidget(label)
+        bar = QFrame()
+        bar.setFixedHeight(3)
+        bar.setFixedWidth(56)
+        bar.setStyleSheet(f"background: {accent}; border-radius: 2px;")
+        texts.addWidget(label)
+        texts.addWidget(bar)
+        layout.addLayout(texts)
         layout.addStretch(1)
         self.actions_layout = layout
 
     def add_widget(self, w: QWidget) -> None:
         self.actions_layout.addWidget(w)
+
+
+class Avatar(QWidget):
+    """Circulo de color con iniciales + nombre, para listas de personas."""
+
+    def __init__(self, full_name: str, label: str | None = None,
+                 parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(4, 2, 4, 2)
+        layout.setSpacing(10)
+
+        color = AVATAR_PALETTE[sum(ord(c) for c in full_name) % len(AVATAR_PALETTE)]
+        initials = "".join(w[0] for w in full_name.split()[:2]).upper() or "?"
+        circle = QLabel(initials)
+        circle.setFixedSize(28, 28)
+        circle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        circle.setStyleSheet(
+            f"background: {color}; color: white; border-radius: 14px; font-weight: 700; font-size: 11px;"
+        )
+        name = QLabel(label if label is not None else full_name)
+        layout.addWidget(circle)
+        layout.addWidget(name, 1)
+        layout.addStretch(0)

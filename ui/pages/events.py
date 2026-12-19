@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QHBoxLayout, QHeaderView, QLabel, QMessageBox, QPushButton,
+    QHBoxLayout, QHeaderView, QMessageBox, QPushButton,
     QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -11,11 +12,11 @@ from controllers import events as ev_ctrl
 from database.models import Event
 from database.session import get_session_factory
 from ui.dialogs import EventDetailDialog, EventDialog, ask_confirm
-from ui.widgets import CapacityBar
+from ui.widgets import PAGE_ACCENTS, CapacityBar, SectionHeader
 
 STATUS_COLORS = {
-    "Borrador": "#9d9d9d", "Publicado": "#4cc2ff", "En curso": "#6ccb5f",
-    "Finalizado": "#9d9d9d", "Cancelado": "#e81123",
+    "Borrador": "#8a8a8a", "Publicado": "#1a73e8", "En curso": "#188038",
+    "Finalizado": "#5f6368", "Cancelado": "#d93025",
 }
 
 
@@ -29,8 +30,8 @@ class EventsPage(QWidget):
         layout.setContentsMargins(24, 20, 24, 20)
         layout.setSpacing(12)
 
-        title = QLabel("Eventos")
-        title.setObjectName("sectionTitle")
+        accent = PAGE_ACCENTS["events"]
+        title = SectionHeader("Eventos", accent=accent)
         layout.addWidget(title)
 
         bar = QHBoxLayout()
@@ -85,6 +86,8 @@ class EventsPage(QWidget):
             ]
             for col, val in enumerate(values):
                 item = QTableWidgetItem(val)
+                if col == 4:
+                    item.setForeground(QColor(STATUS_COLORS.get(val, "#ffffff")))
                 item.setData(Qt.ItemDataRole.UserRole, e.id)
                 self.table.setItem(row, col, item)
             # Mini barra de ocupación en la última columna

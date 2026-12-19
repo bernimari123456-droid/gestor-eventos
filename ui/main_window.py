@@ -42,14 +42,15 @@ class MainWindow(QWidget):
 
         self.nav_buttons: list[QPushButton] = []
         definitions = [
-            ("Inicio", "📊", DashboardPage),
-            ("Personas", "👥", PeoplePage),
-            ("Eventos", "📅", EventsPage),
-            ("Herramientas", "🛠", ToolsPage),
+            ("dashboard", "Inicio", "📊", DashboardPage),
+            ("people", "Personas", "👥", PeoplePage),
+            ("events", "Eventos", "📅", EventsPage),
+            ("tools", "Herramientas", "🛠", ToolsPage),
         ]
-        for i, (label, icon, cls) in enumerate(definitions):
+        for i, (page_key, label, icon, cls) in enumerate(definitions):
             btn = QPushButton(f"{icon}  {label}")
             btn.setObjectName("navButton")
+            btn.setProperty("page", page_key)
             btn.setCheckable(True)
             btn.clicked.connect(lambda _c, idx=i: self._switch(idx))
             self.nav_buttons.append(btn)
@@ -68,7 +69,7 @@ class MainWindow(QWidget):
         cl = QVBoxLayout(central)
         cl.setContentsMargins(0, 0, 0, 0)
         self.pages = QStackedWidget()
-        for _, _, cls in definitions:
+        for _, _, _, cls in definitions:
             self.pages.addWidget(cls())
         cl.addWidget(self.pages)
 
