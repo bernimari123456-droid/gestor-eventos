@@ -808,6 +808,8 @@ class MediaEntryDialog(QDialog):
                 QMessageBox.warning(self, "Datos inválidos", err)
                 return
             self.accept()
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Error al guardar", str(exc))
         finally:
             session.close()
 
@@ -901,6 +903,9 @@ class MediaViewerDialog(QDialog):
             session = _session()
             try:
                 media_ctrl.delete_entry(session, session.get(MediaEntry, self.entry.id))
+            except Exception as exc:  # noqa: BLE001
+                QMessageBox.critical(self, "Error al eliminar", str(exc))
+                return
             finally:
                 session.close()
             self._changed()

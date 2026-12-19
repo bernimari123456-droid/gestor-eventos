@@ -81,6 +81,10 @@ class MediaCard(QFrame):
         layout.addWidget(desc)
         layout.addStretch(1)
 
+        # Que el clic llegue a la tarjeta aunque caiga sobre una etiqueta
+        for child in self.findChildren(QWidget):
+            child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+
     def mousePressEvent(self, event) -> None:
         self._on_open(self._entry)
         super().mousePressEvent(event)
