@@ -133,3 +133,18 @@ class Attendance(Base):
 
     person: Mapped[Person] = relationship(back_populates="attendances")
     event: Mapped[Event] = relationship(back_populates="attendances")
+
+
+class MediaEntry(Base):
+    """Entrada de contenido multimedia para las secciones Agencia/Capacitación."""
+
+    __tablename__ = "media_entries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    section: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[str] = mapped_column(Text, default="")
+    icon: Mapped[str] = mapped_column(String(20), default="📄")
+    image_file: Mapped[str] = mapped_column(String(300), default="")   # nombre en carpeta media/
+    video_file: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

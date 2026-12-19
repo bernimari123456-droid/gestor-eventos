@@ -1,0 +1,175 @@
+"""Página genérica de sección multimedia (Agencia / Capacitación)."""
+from __future__ import annotations
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
+from PySide6.QtWidgets import (
+    QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
+    QScrollArea, QVBoxLayout, QWidget,
+)
+
+from controllers import media as media_ctrl
+from database.models import MediaEntry
+from database.session import get_session_factory
+from ui.dialogs import MediaEntryDialog, MediaViewerDialog
+from ui.widgets import PAGE_ACCENTS, SectionHeader
+
+
+class MediaCard(QFrame):
+    """Tarjeta visual de una entrada multimedia."""
+
+    def __init__(self, entry: MediaEntry, accent: str, on_open, parent=None) -> None:
+        super().__init__(parent)
+        self._entry = entry
+        self._on_open = on_open
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFixedSize(240, 300)
+        self.setStyleSheet(
+            "QFrame { background: rgba(128,128,128,15); border: 1px solid rgba(128,128,128,45);"
+            " border-radius: 12px; }"
+            "QFrame:hover { border: 1px solid " + accent + "; }"
+        )
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(8)
+
+        # Miniatura: imagen o icono grande
+        thumb = QLabel()
+        thumb.setFixedHeight(140)
+        thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        img_path = media_ctrl.media_abs_path(entry.image_file)
+        if img_path:
+            pm = QPixmap(str(img_path)).scaled(
+                216, 140, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            thumb.setPixmap(pm)
+            thumb.setStyleSheet("border-radius: 8px;")
+        else:
+            thumb.setText(f"<span style='font-size:52px'>{entry.icon}</span>")
+            thumb.setTextFormat(Qt.TextFormat.RichText)
+            thumb.setStyleSheet(
+                f"background: {accent}18; border-radius: 8px;"
+            )
+        layout.addWidget(thumb)
+
+        title = QLabel(entry.title)
+        title.setStyleSheet("font-weight: 600; font-size: 14px;")
+        title.setWordWrap(True)
+        layout.addWidget(title)
+
+        badges = QHBoxLayout()
+        if media_ctrl.media_abs_path(entry.video_file):
+            v = QLabel("🎬 vídeo")
+            v.setStyleSheet("color: #4cc2ff; font-size: 11px;")
+            badges.addWidget(v)
+        if img_path:
+            i = QLabel("🖼 imagen")
+            i.setStyleSheet("color: #6ccb5f; font-size: 11px;")
+            badges.addWidget(i)
+        badges.addStretch(1)
+        layout.addLayout(badges)
+
+        desc = QLabel(entry.description or " ")
+        desc.setObjectName("muted")
+        desc.setWordWrap(True)
+        desc.setMaximumHeight(50)
+        layout.addWidget(desc)
+        layout.addStretch(1)
+
+    def mousePressEvent(self, event) -> None:
+        self._on_open(self._entry)
+        super().mousePressEvent(event)
+
+
+class MediaSectionPage(QWidget):
+    """Sección con rejilla de tarjetas multimedia."""
+
+    def __init__(self, section_key: str, section_title: str,
+                 parent=None) -> None:
+        super().__init__(parent)
+        self.section_key = section_key
+        self.section_title = section_title
+        self.accent = PAGE_ACCENTS.get(section_key, "#4cc2ff")
+        self.session = get_session_factory()()
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(12)
+
+        header = SectionHeader(section_title, accent=self.accent)
+        header.add_widget(self._count_label())
+        btn_add = QPushButton(f"＋ Añadir a {section_title}")
+        btn_add.setObjectName("primary")
+        btn_add.clicked.connect(self._add_entry)
+        header.add_widget(btn_add)
+        layout.addWidget(header)
+
+        # Área con scroll y rejilla
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self.grid_host = QWidget()
+        self.grid = QGridLayout(self.grid_host)
+        self.grid.setContentsMargins(4, 4, 4, 4)
+        self.grid.setSpacing(16)
+        self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
+        self.scroll.setWidget(self.grid_host)
+        layout.addWidget(self.scroll, 1)
+
+        self.refresh()
+
+    def _count_label(self) -> QLabel:
+        self.count_label = QLabel("")
+        self.count_label.setObjectName("muted")
+        return self.count_label
+
+    def refresh(self) -> None:
+        # Limpiar rejilla
+        while self.grid.count():
+            item = self.grid.takeAt(0)
+            w = item.widget()
+            if w:
+                w.deleteLater()
+
+        entries = media_ctrl.list_entries(self.session, self.section_key)
+        self.count_label.setText(f"{len(entries)} elemento(s)")
+
+        if not entries:
+            empty = QLabel(
+                f"<div style='text-align:center; padding:60px;'>"
+                f"<span style='font-size:48px'>{'🏢' if self.section_key == 'agencia' else '🎓'}</span><br><br>"
+                f"<b style='font-size:16px'>Nada por aquí todavía</b><br>"
+                f"<span style='color:#888'>Pulsa «＋ Añadir» para crear la primera entrada con "
+                f"icono, imagen o vídeo.</span></div>"
+            )
+            empty.setTextFormat(Qt.TextFormat.RichText)
+            self.grid.addWidget(empty, 0, 0)
+            return
+
+        cols = self._columns()
+        for i, entry in enumerate(entries):
+            card = MediaCard(entry, self.accent, self._open_entry)
+            self.grid.addWidget(card, i // cols, i % cols)
+
+    def _columns(self) -> int:
+        width = max(400, self.scroll.viewport().width() - 20)
+        return max(1, width // 270)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        cols = self._columns()
+        if cols != getattr(self, "_last_cols", None):
+            self._last_cols = cols
+            self.refresh()
+
+    def _add_entry(self) -> None:
+        dlg = MediaEntryDialog(self, self.section_key)
+        if dlg.exec() == MediaEntryDialog.DialogCode.Accepted:
+            self.refresh()
+
+    def _open_entry(self, entry: MediaEntry) -> None:
+        # Releer en esta sesión por si el objeto está obsoleto
+        fresh = self.session.get(MediaEntry, entry.id)
+        dlg = MediaViewerDialog(self, fresh or entry, on_changed=self.refresh)
+        dlg.exec()

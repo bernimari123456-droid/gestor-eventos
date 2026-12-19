@@ -12,6 +12,8 @@ PAGE_ACCENTS = {
     "people": "#6ccb5f",
     "events": "#ff9f43",
     "tools": "#b388ff",
+    "agencia": "#ec407a",
+    "capacitacion": "#26c6da",
 }
 
 AVATAR_PALETTE = [

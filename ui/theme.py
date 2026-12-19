@@ -17,6 +17,8 @@ QPushButton#navButton[active="true"][page="dashboard"] { border-left-color: #4cc
 QPushButton#navButton[active="true"][page="people"] { border-left-color: #6ccb5f; }
 QPushButton#navButton[active="true"][page="events"] { border-left-color: #ff9f43; }
 QPushButton#navButton[active="true"][page="tools"] { border-left-color: #b388ff; }
+QPushButton#navButton[active="true"][page="agencia"] { border-left-color: #ec407a; }
+QPushButton#navButton[active="true"][page="capacitacion"] { border-left-color: #26c6da; }
 QPushButton {
     background: #3f3f46; border: 1px solid #4a4a4a; border-radius: 6px;
     padding: 7px 14px; color: #ffffff;
@@ -87,6 +89,8 @@ QPushButton#navButton[active="true"][page="dashboard"] { border-left-color: #4cc
 QPushButton#navButton[active="true"][page="people"] { border-left-color: #6ccb5f; }
 QPushButton#navButton[active="true"][page="events"] { border-left-color: #ff9f43; }
 QPushButton#navButton[active="true"][page="tools"] { border-left-color: #b388ff; }
+QPushButton#navButton[active="true"][page="agencia"] { border-left-color: #ec407a; }
+QPushButton#navButton[active="true"][page="capacitacion"] { border-left-color: #26c6da; }
 QPushButton {
     background: #ffffff; border: 1px solid #d1d1d1; border-radius: 6px;
     padding: 7px 14px; color: #1b1b1b;

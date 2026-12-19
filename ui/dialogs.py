@@ -1,14 +1,17 @@
 """Diálogos modales de la aplicación."""
 from __future__ import annotations
 
+import os
 from datetime import datetime
+from pathlib import Path
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDateTimeEdit, QDialog, QDialogButtonBox,
     QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
     QPlainTextEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QVBoxLayout, QWidget, QFileDialog,
 )
 
 from controllers import attendance as att_ctrl
@@ -98,8 +101,9 @@ class PersonDialog(QDialog):
         session = _session()
         try:
             if self.person:
-                err = ppl_ctrl.update_person(session, self.person, **self._fields())
-                person = self.person
+                fresh = session.get(Person, self.person.id)
+                err = ppl_ctrl.update_person(session, fresh, **self._fields())
+                person = fresh
             else:
                 person, err = ppl_ctrl.create_person(session, **self._fields())
             if err:
@@ -177,7 +181,10 @@ class PersonProfileDialog(QDialog):
             person = session.get(Person, self.person.id)
             dlg = PersonDialog(self, person)
             if dlg.exec() == QDialog.DialogCode.Accepted:
-                session.refresh(self.person)
+                session.refresh(person)
+                for attr in ("first_name", "last_name", "email", "phone",
+                             "company", "position", "tags", "notes"):
+                    setattr(self.person, attr, getattr(person, attr))
                 self.setWindowTitle(f"Perfil — {self.person.full_name}")
                 self._reload()
         finally:
@@ -263,8 +270,9 @@ class EventDialog(QDialog):
         session = _session()
         try:
             if self._event_obj:
-                err = ev_ctrl.update_event(session, self._event_obj, **self._fields())
-                event = self._event_obj
+                fresh = session.get(Event, self._event_obj.id)
+                err = ev_ctrl.update_event(session, fresh, **self._fields())
+                event = fresh
             else:
                 event, err = ev_ctrl.create_event(session, **self._fields())
             if err:
@@ -620,3 +628,273 @@ class EventDetailDialog(QDialog):
                 self._reload()
         finally:
             session.close()
+
+# ---------------------------------------------------------------------------
+# Secciones multimedia (Agencia / Capacitación)
+# ---------------------------------------------------------------------------
+
+from controllers import media as media_ctrl
+from database.models import MediaEntry
+
+
+class MediaEntryDialog(QDialog):
+    """Crear o editar una entrada multimedia."""
+
+    def __init__(self, parent, section: str, entry: MediaEntry | None = None) -> None:
+        super().__init__(parent)
+        self.section = section
+        self.entry = entry
+        self._image_src = ""
+        self._video_src = ""
+        self.setWindowTitle("Editar entrada" if entry else "Nueva entrada")
+        self.setMinimumWidth(480)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(10)
+
+        form = QFormLayout()
+        form.setSpacing(10)
+        self.title = QLineEdit(entry.title if entry else "")
+        self.icon = QLineEdit(entry.icon if entry else "📄")
+        self.icon.setMaximumWidth(80)
+        self.icon.setPlaceholderText("📷")
+        self.description = QPlainTextEdit(entry.description if entry else "")
+        self.description.setFixedHeight(70)
+
+        # Imagen
+        self.image_label = QLabel()
+        self.image_label.setFixedSize(180, 110)
+        self.image_label.setStyleSheet(
+            "border: 1px dashed #888; border-radius: 8px; color: #888;"
+        )
+        self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._set_image_placeholder()
+        img_row = QHBoxLayout()
+        self.image_path = QLineEdit()
+        self.image_path.setReadOnly(True)
+        self.image_path.setPlaceholderText("Sin imagen")
+        btn_img = QPushButton("Examinar…")
+        btn_img.clicked.connect(self._pick_image)
+        btn_img_clear = QPushButton("Quitar")
+        btn_img_clear.clicked.connect(lambda: self._set_image(""))
+        img_row.addWidget(self.image_path, 1)
+        img_row.addWidget(btn_img)
+        img_row.addWidget(btn_img_clear)
+
+        # Vídeo
+        self.video_path = QLineEdit()
+        self.video_path.setReadOnly(True)
+        self.video_path.setPlaceholderText("Sin vídeo")
+        if entry and entry.video_file:
+            p = media_ctrl.media_abs_path(entry.video_file)
+            self.video_path.setText(p.name if p else entry.video_file)
+            self._video_keep = entry.video_file
+        else:
+            self._video_keep = ""
+        if entry and entry.image_file:
+            p = media_ctrl.media_abs_path(entry.image_file)
+            self.image_path.setText(p.name if p else entry.image_file)
+            self._image_keep = entry.image_file
+            self._show_image(p)
+        else:
+            self._image_keep = ""
+
+        vid_row = QHBoxLayout()
+        btn_vid = QPushButton("Examinar…")
+        btn_vid.clicked.connect(self._pick_video)
+        btn_vid_clear = QPushButton("Quitar")
+        btn_vid_clear.clicked.connect(lambda: self._set_video(""))
+        vid_row.addWidget(self.video_path, 1)
+        vid_row.addWidget(btn_vid)
+        vid_row.addWidget(btn_vid_clear)
+
+        icon_row = QHBoxLayout()
+        icon_row.addWidget(self.icon)
+        icon_row.addWidget(QLabel("(emoji o símbolo)"))
+        icon_row.addStretch(1)
+
+        form.addRow("Título *", self.title)
+        form.addRow("Icono", icon_row)
+        form.addRow("Descripción", self.description)
+        form.addRow("Imagen", img_row)
+        form.addRow("", self.image_label)
+        form.addRow("Vídeo", vid_row)
+        layout.addLayout(form)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.button(QDialogButtonBox.StandardButton.Save).setText("Guardar")
+        buttons.button(QDialogButtonBox.StandardButton.Save).setObjectName("primary")
+        buttons.accepted.connect(self._on_save)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def _set_image_placeholder(self) -> None:
+        self.image_label.setText("Sin imagen")
+        self.image_label.setPixmap(QPixmap())
+
+    def _show_image(self, path) -> None:
+        if path and Path(path).exists() and Path(path).suffix.lower() in media_ctrl.IMAGE_EXTS:
+            pm = QPixmap(str(path)).scaled(
+                176, 106, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            )
+            self.image_label.setPixmap(pm)
+            self.image_label.setText("")
+        else:
+            self._set_image_placeholder()
+
+    def _set_image(self, src: str) -> None:
+        self._image_src = src
+        if src:
+            self.image_path.setText(Path(src).name)
+            self._show_image(src)
+        else:
+            self.image_path.setText("")
+            self._set_image_placeholder()
+
+    def _set_video(self, src: str) -> None:
+        self._video_src = src
+        self.video_path.setText(Path(src).name if src else "")
+
+    def _pick_image(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Elegir imagen", "",
+            "Imágenes (*.png *.jpg *.jpeg *.bmp *.gif *.webp)",
+        )
+        if path:
+            self._set_image(path)
+
+    def _pick_video(self) -> None:
+        path, _ = QFileDialog.getOpenFileName(
+            self, "Elegir vídeo", "",
+            "Vídeos (*.mp4 *.avi *.mkv *.mov *.wmv *.webm *.m4v)",
+        )
+        if path:
+            self._set_video(path)
+
+    def _resolve_media(self, src: str, keep: str) -> str:
+        """Devuelve el nombre de archivo a guardar: importa el nuevo o conserva el anterior."""
+        if src:
+            stored = media_ctrl.import_media_file(src)
+            if stored:
+                return stored
+        return keep
+
+    def _on_save(self) -> None:
+        session = _session()
+        try:
+            image_file = self._resolve_media(self._image_src, getattr(self, "_image_keep", ""))
+            video_file = self._resolve_media(self._video_src, getattr(self, "_video_keep", ""))
+            if self.entry:
+                fresh = session.get(MediaEntry, self.entry.id)
+                err = media_ctrl.update_entry(
+                    session, fresh, self.title.text(), self.description.toPlainText(),
+                    self.icon.text(), image_file, video_file,
+                )
+            else:
+                _, err = media_ctrl.create_entry(
+                    session, self.section, self.title.text(), self.description.toPlainText(),
+                    self.icon.text(), image_file, video_file,
+                )
+            if err:
+                QMessageBox.warning(self, "Datos inválidos", err)
+                return
+            self.accept()
+        finally:
+            session.close()
+
+
+class MediaViewerDialog(QDialog):
+    """Visor de una entrada multimedia con opciones de editar/eliminar."""
+
+    def __init__(self, parent, entry: MediaEntry, on_changed=None) -> None:
+        super().__init__(parent)
+        self.entry = entry
+        self.on_changed = on_changed
+        self.setWindowTitle(entry.title)
+        self.resize(640, 520)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 20, 20, 20)
+        layout.setSpacing(12)
+
+        # Cabecera con icono
+        head = QLabel(f"<span style='font-size:22px'>{entry.icon}</span>&nbsp;&nbsp;"
+                      f"<b style='font-size:16px'>{entry.title}</b>")
+        head.setTextFormat(Qt.TextFormat.RichText)
+        layout.addWidget(head)
+
+        # Imagen grande o icono
+        self.media_label = QLabel()
+        self.media_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.media_label.setMinimumHeight(280)
+        self.media_label.setStyleSheet("border-radius: 10px;")
+        layout.addWidget(self.media_label, 1)
+
+        if entry.description:
+            desc = QLabel(entry.description)
+            desc.setWordWrap(True)
+            desc.setObjectName("muted")
+            layout.addWidget(desc)
+
+        # Botones de acción
+        row = QHBoxLayout()
+        img_path = media_ctrl.media_abs_path(entry.image_file)
+        vid_path = media_ctrl.media_abs_path(entry.video_file)
+
+        if img_path:
+            self._show_big_image(img_path)
+        else:
+            self.media_label.setText(f"<span style='font-size:64px'>{entry.icon}</span>")
+            self.media_label.setTextFormat(Qt.TextFormat.RichText)
+
+        if vid_path:
+            btn_vid = QPushButton(f"▶ Abrir vídeo ({vid_path.name})")
+            btn_vid.clicked.connect(lambda: os.startfile(str(vid_path)))  # noqa: S606
+            row.addWidget(btn_vid)
+        if not img_path and not vid_path:
+            pass
+
+        btn_edit = QPushButton("✎ Editar")
+        btn_edit.clicked.connect(self._edit)
+        btn_delete = QPushButton("🗑 Eliminar")
+        btn_delete.setObjectName("danger")
+        btn_delete.clicked.connect(self._delete)
+        btn_close = QPushButton("Cerrar")
+        btn_close.clicked.connect(self.accept)
+        row.addStretch(1)
+        row.addWidget(btn_edit)
+        row.addWidget(btn_delete)
+        row.addWidget(btn_close)
+        layout.addLayout(row)
+
+    def _show_big_image(self, path) -> None:
+        pm = QPixmap(str(path))
+        if not pm.isNull():
+            self.media_label.setPixmap(pm.scaled(
+                580, 360, Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            ))
+
+    def _edit(self) -> None:
+        dlg = MediaEntryDialog(self, self.entry.section, self.entry)
+        if dlg.exec() == QDialog.DialogCode.Accepted:
+            self._changed()
+
+    def _delete(self) -> None:
+        if ask_confirm(self, "Eliminar entrada",
+                       f"¿Eliminar «{self.entry.title}» y sus archivos multimedia?"):
+            session = _session()
+            try:
+                media_ctrl.delete_entry(session, session.get(MediaEntry, self.entry.id))
+            finally:
+                session.close()
+            self._changed()
+
+    def _changed(self) -> None:
+        if self.on_changed:
+            self.on_changed()
+        self.accept()

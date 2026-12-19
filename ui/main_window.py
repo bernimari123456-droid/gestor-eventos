@@ -7,7 +7,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from ui.pages import DashboardPage, EventsPage, PeoplePage, ToolsPage
+from ui.pages import (
+    DashboardPage, EventsPage, MediaSectionPage, PeoplePage, ToolsPage,
+)
 from ui.theme import FONT_SIZES, apply_theme
 
 ORG = "GestorEventos"
@@ -45,6 +47,8 @@ class MainWindow(QWidget):
             ("dashboard", "Inicio", "📊", DashboardPage),
             ("people", "Personas", "👥", PeoplePage),
             ("events", "Eventos", "📅", EventsPage),
+            ("agencia", "Agencia", "🏢", lambda: MediaSectionPage("agencia", "Agencia")),
+            ("capacitacion", "Capacitación", "🎓", lambda: MediaSectionPage("capacitacion", "Capacitación")),
             ("tools", "Herramientas", "🛠", ToolsPage),
         ]
         for i, (page_key, label, icon, cls) in enumerate(definitions):
