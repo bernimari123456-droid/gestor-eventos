@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+build/
+dist/
+*.spec.bak
+data/
+*.db
+*.db-journal
+backups/
+.pytest_cache/

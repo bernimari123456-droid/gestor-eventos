@@ -1,0 +1,109 @@
+"""Página de herramientas: backup, exportaciones y datos de ejemplo."""
+from __future__ import annotations
+
+from pathlib import Path
+
+from PySide6.QtWidgets import (
+    QFileDialog, QHBoxLayout, QLabel, QMessageBox, QPushButton,
+    QVBoxLayout, QWidget,
+)
+
+from controllers import reports
+from database.seed import seed_if_empty
+from database.session import get_session_factory
+from ui.widgets import Card
+
+
+class ToolsPage(QWidget):
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.session = get_session_factory()()
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(16)
+
+        title = QLabel("Herramientas y datos")
+        title.setObjectName("sectionTitle")
+        layout.addWidget(title)
+
+        # --- Copias de seguridad ---
+        backup_card = Card()
+        bl = backup_card.layout_()
+        bl.addWidget(self._label("Copia de seguridad de la base de datos", True))
+        bl.addWidget(self._label("Se guarda una copia con fecha y hora en la carpeta de datos de la aplicación."))
+        row = QHBoxLayout()
+        btn_backup = QPushButton("💾 Crear copia de seguridad ahora")
+        btn_backup.clicked.connect(self._backup)
+        btn_backups = QPushButton("📂 Ver carpeta de copias")
+        btn_backups.clicked.connect(self._open_backups)
+        row.addWidget(btn_backup)
+        row.addWidget(btn_backups)
+        row.addStretch(1)
+        bl.addLayout(row)
+        layout.addWidget(backup_card)
+
+        # --- Exportación ---
+        export_card = Card()
+        el = export_card.layout_()
+        el.addWidget(self._label("Exportar a Excel (.xlsx)", True))
+        row2 = QHBoxLayout()
+        btn_people = QPushButton("⬇ Exportar directorio de personas")
+        btn_people.clicked.connect(self._export_people)
+        row2.addWidget(btn_people)
+        row2.addStretch(1)
+        el.addLayout(row2)
+        el.addWidget(self._label("La lista de asistentes de cada evento se exporta desde su ventana de gestión."))
+        layout.addWidget(export_card)
+
+        # --- Datos de ejemplo ---
+        seed_card = Card()
+        sl = seed_card.layout_()
+        sl.addWidget(self._label("Datos de ejemplo", True))
+        sl.addWidget(self._label("Carga 15 personas y 5 eventos de prueba. Solo funciona si la base de datos está vacía."))
+        row3 = QHBoxLayout()
+        btn_seed = QPushButton("✨ Cargar datos de ejemplo")
+        btn_seed.clicked.connect(self._seed)
+        row3.addWidget(btn_seed)
+        row3.addStretch(1)
+        sl.addLayout(row3)
+        layout.addWidget(seed_card)
+
+        layout.addStretch(1)
+
+    def _label(self, text: str, bold: bool = False) -> QLabel:
+        lbl = QLabel(text)
+        if bold:
+            lbl.setStyleSheet("font-weight: 600;")
+        lbl.setWordWrap(True)
+        return lbl
+
+    def _backup(self) -> None:
+        try:
+            path = reports.create_backup()
+            QMessageBox.information(self, "Copia creada", f"Copia de seguridad guardada en:\n{path}")
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Error", str(exc))
+
+    def _open_backups(self) -> None:
+        import os
+        folder = reports.backup_path()
+        folder.mkdir(parents=True, exist_ok=True)
+        os.startfile(folder)  # noqa: S606 - Windows
+
+    def _export_people(self) -> None:
+        folder = QFileDialog.getExistingDirectory(self, "Carpeta de destino")
+        if not folder:
+            return
+        try:
+            path = reports.export_all_people_excel(self.session, folder)
+            QMessageBox.information(self, "Exportación completada", f"Archivo generado en:\n{path}")
+        except Exception as exc:  # noqa: BLE001
+            QMessageBox.critical(self, "Error al exportar", str(exc))
+
+    def _seed(self) -> None:
+        seeded = seed_if_empty()
+        if seeded:
+            QMessageBox.information(self, "Datos cargados", "Se han cargado 15 personas y 5 eventos de ejemplo.")
+        else:
+            QMessageBox.information(self, "Sin cambios", "La base de datos ya contiene datos; no se cargó nada.")
