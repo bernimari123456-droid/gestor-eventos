@@ -5,8 +5,8 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QPixmap
+from PySide6.QtCore import Qt, QUrl
+from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDateTimeEdit, QDialog, QDialogButtonBox,
     QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
@@ -714,12 +714,17 @@ class MediaEntryDialog(QDialog):
         icon_row.addWidget(QLabel("(emoji o símbolo)"))
         icon_row.addStretch(1)
 
+        # Enlace externo
+        self.link = QLineEdit(entry.link if entry else "")
+        self.link.setPlaceholderText("https://… (opcional)")
+
         form.addRow("Título *", self.title)
         form.addRow("Icono", icon_row)
         form.addRow("Descripción", self.description)
         form.addRow("Imagen", img_row)
         form.addRow("", self.image_label)
         form.addRow("Vídeo", vid_row)
+        form.addRow("Enlace", self.link)
         layout.addLayout(form)
 
         buttons = QDialogButtonBox(
@@ -792,12 +797,12 @@ class MediaEntryDialog(QDialog):
                 fresh = session.get(MediaEntry, self.entry.id)
                 err = media_ctrl.update_entry(
                     session, fresh, self.title.text(), self.description.toPlainText(),
-                    self.icon.text(), image_file, video_file,
+                    self.icon.text(), image_file, video_file, self.link.text(),
                 )
             else:
                 _, err = media_ctrl.create_entry(
                     session, self.section, self.title.text(), self.description.toPlainText(),
-                    self.icon.text(), image_file, video_file,
+                    self.icon.text(), image_file, video_file, self.link.text(),
                 )
             if err:
                 QMessageBox.warning(self, "Datos inválidos", err)
@@ -855,6 +860,12 @@ class MediaViewerDialog(QDialog):
             btn_vid = QPushButton(f"▶ Abrir vídeo ({vid_path.name})")
             btn_vid.clicked.connect(lambda: os.startfile(str(vid_path)))  # noqa: S606
             row.addWidget(btn_vid)
+        if entry.link:
+            btn_link = QPushButton("🔗 Abrir enlace")
+            btn_link.clicked.connect(
+                lambda: QDesktopServices.openUrl(QUrl(entry.link))
+            )
+            row.addWidget(btn_link)
         if not img_path and not vid_path:
             pass
 

@@ -67,6 +67,10 @@ class MediaCard(QFrame):
             i = QLabel("🖼 imagen")
             i.setStyleSheet("color: #6ccb5f; font-size: 11px;")
             badges.addWidget(i)
+        if entry.link:
+            l = QLabel("🔗 enlace")
+            l.setStyleSheet("color: #b388ff; font-size: 11px;")
+            badges.addWidget(l)
         badges.addStretch(1)
         layout.addLayout(badges)
 

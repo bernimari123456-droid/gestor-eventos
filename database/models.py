@@ -147,4 +147,5 @@ class MediaEntry(Base):
     icon: Mapped[str] = mapped_column(String(20), default="📄")
     image_file: Mapped[str] = mapped_column(String(300), default="")   # nombre en carpeta media/
     video_file: Mapped[str] = mapped_column(String(300), default="")
+    link: Mapped[str] = mapped_column(String(500), default="")         # URL externa
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

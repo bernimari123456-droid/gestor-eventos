@@ -70,6 +70,23 @@ def get_session() -> Session:
 
 def init_db() -> None:
     Base.metadata.create_all(get_engine())
+    _ensure_columns()
+
+
+def _ensure_columns() -> None:
+    """Migraciones ligeras: añade columnas nuevas a tablas existentes."""
+    with get_engine().begin() as conn:
+        try:
+            cols = {
+                row[1] for row in
+                conn.exec_driver_sql("PRAGMA table_info(media_entries)")
+            }
+            if cols and "link" not in cols:
+                conn.exec_driver_sql(
+                    "ALTER TABLE media_entries ADD COLUMN link VARCHAR(500) DEFAULT ''"
+                )
+        except Exception:
+            pass  # tabla aún no existe o pragma no disponible
 
 
 def backup_path() -> Path:
