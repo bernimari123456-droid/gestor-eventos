@@ -73,20 +73,28 @@ def init_db() -> None:
     _ensure_columns()
 
 
+MIGRATIONS = {
+    "media_entries": [("link", "VARCHAR(500) DEFAULT ''")],
+    "people": [("alias", "VARCHAR(150) DEFAULT ''")],
+}
+
+
 def _ensure_columns() -> None:
     """Migraciones ligeras: añade columnas nuevas a tablas existentes."""
     with get_engine().begin() as conn:
-        try:
-            cols = {
-                row[1] for row in
-                conn.exec_driver_sql("PRAGMA table_info(media_entries)")
-            }
-            if cols and "link" not in cols:
-                conn.exec_driver_sql(
-                    "ALTER TABLE media_entries ADD COLUMN link VARCHAR(500) DEFAULT ''"
-                )
-        except Exception:
-            pass  # tabla aún no existe o pragma no disponible
+        for table, new_cols in MIGRATIONS.items():
+            try:
+                cols = {
+                    row[1] for row in
+                    conn.exec_driver_sql(f"PRAGMA table_info({table})")
+                }
+                for col_name, col_def in new_cols:
+                    if cols and col_name not in cols:
+                        conn.exec_driver_sql(
+                            f"ALTER TABLE {table} ADD COLUMN {col_name} {col_def}"
+                        )
+            except Exception:
+                pass  # tabla aún no existe o pragma no disponible
 
 
 def backup_path() -> Path:

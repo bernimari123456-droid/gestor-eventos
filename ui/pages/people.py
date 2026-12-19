@@ -53,14 +53,14 @@ class PeoplePage(QWidget):
 
         self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
-            ["Nombre", "Apellidos", "Email", "Teléfono", "Empresa / Cargo", "Etiquetas"]
+            ["Nombre", "Alias", "ID", "Email", "Teléfono", "Etiquetas"]
         )
         header = self.table.horizontalHeader()
-        header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
-        header.setSectionResizeMode(3, QHeaderView.ResizeMode.ResizeToContents)
-        header.setSectionResizeMode(4, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+        header.setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        header.setSectionResizeMode(4, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(5, QHeaderView.ResizeMode.ResizeToContents)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -91,14 +91,13 @@ class PeoplePage(QWidget):
         )
         self.table.setRowCount(len(self._people))
         for row, p in enumerate(self._people):
-            empresa = " / ".join(x for x in [p.company, p.position] if x) or "—"
             values = [
-                p.first_name, p.last_name, p.email, p.phone or "—",
-                empresa, p.tags or "—",
+                p.full_name, p.alias or "—", str(p.id), p.email,
+                p.phone or "—", p.tags or "—",
             ]
             for col, val in enumerate(values):
                 if col == 0:
-                    self.table.setCellWidget(row, col, Avatar(p.full_name, p.first_name))
+                    self.table.setCellWidget(row, col, Avatar(p.full_name))
                     continue
                 item = QTableWidgetItem(val)
                 item.setData(Qt.ItemDataRole.UserRole, p.id)

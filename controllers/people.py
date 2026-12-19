@@ -33,6 +33,7 @@ def search_people(
             Person.email.ilike(like),
             Person.company.ilike(like),
             Person.phone.ilike(like),
+            Person.alias.ilike(like),
         ))
     people = list(session.scalars(stmt))
     if tag:
@@ -46,7 +47,7 @@ def get_person(session: Session, person_id: int) -> Person | None:
 
 def validate_person(
     first_name: str, last_name: str, email: str, phone: str,
-    company: str, position: str, tags: str, notes: str,
+    company: str, position: str, tags: str, notes: str, alias: str = "",
 ) -> str | None:
     """Devuelve un mensaje de error o None si los datos son válidos."""
     if not first_name.strip():

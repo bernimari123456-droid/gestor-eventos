@@ -55,6 +55,7 @@ class Person(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     first_name: Mapped[str] = mapped_column(String(100), nullable=False)
     last_name: Mapped[str] = mapped_column(String(150), default="")
+    alias: Mapped[str] = mapped_column(String(150), default="")
     email: Mapped[str] = mapped_column(String(200), unique=True, nullable=False, index=True)
     phone: Mapped[str] = mapped_column(String(50), default="")
     company: Mapped[str] = mapped_column(String(150), default="")

@@ -11,6 +11,9 @@ from .session import get_session, init_db
 
 random.seed(42)
 
+NICKNAMES = ["Mari", "Pepe", "Carmen", "Toño", "Lau", "Pedrito", "Anita",
+             "Paco", "Isa", "Javi", "Elena", "Miguel", "Sofi", "Dieguito", "Luz"]
+
 FIRST_NAMES = [
     "María", "José", "Carmen", "Antonio", "Laura", "Pedro", "Ana", "Francisco",
     "Isabel", "Javier", "Elena", "Miguel", "Sofía", "Diego", "Lucía",
@@ -57,6 +60,7 @@ def seed_if_empty() -> bool:
             p = Person(
                 first_name=first,
                 last_name=last,
+                alias=NICKNAMES[i],
                 email=f"{first.lower()}.{last.split()[0].lower()}@ejemplo.com",
                 phone=f"+34 6{i:02d} {random.randint(100,999)} {random.randint(100,999)}",
                 company=company,

@@ -57,7 +57,8 @@ def export_all_people_excel(session: Session, out_path: str | Path) -> Path:
 
     people = session.scalars(select(Person).order_by(Person.last_name)).all()
     rows = [{
-        "Nombre": p.first_name, "Apellidos": p.last_name, "Email": p.email,
+        "ID": p.id, "Nombre": p.first_name, "Apellidos": p.last_name,
+        "Alias": p.alias, "Email": p.email,
         "Teléfono": p.phone, "Empresa": p.company, "Cargo": p.position,
         "Etiquetas": p.tags,
         "Nº eventos": len(p.attendances),

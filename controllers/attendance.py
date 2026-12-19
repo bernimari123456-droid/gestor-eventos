@@ -88,5 +88,5 @@ def quick_create_person(session: Session, first_name: str, last_name: str, email
     return create_person(
         session,
         first_name=first_name, last_name=last_name, email=email,
-        phone="", company="", position="", tags="", notes="",
+        phone="", company="", position="", tags="", notes="", alias="",
     )

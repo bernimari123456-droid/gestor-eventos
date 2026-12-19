@@ -57,6 +57,8 @@ class PersonDialog(QDialog):
 
         self.first_name = QLineEdit(person.first_name if person else "")
         self.last_name = QLineEdit(person.last_name if person else "")
+        self.alias = QLineEdit(person.alias if person else "")
+        self.alias.setPlaceholderText("Apodo o nombre corto (opcional)")
         self.email = QLineEdit(person.email if person else "")
         self.phone = QLineEdit(person.phone if person else "")
         self.company = QLineEdit(person.company if person else "")
@@ -69,6 +71,7 @@ class PersonDialog(QDialog):
 
         form.addRow("Nombre *", self.first_name)
         form.addRow("Apellidos", self.last_name)
+        form.addRow("Alias", self.alias)
         form.addRow("Email *", self.email)
         form.addRow("Teléfono", self.phone)
         form.addRow("Empresa", self.company)
@@ -89,6 +92,7 @@ class PersonDialog(QDialog):
         return {
             "first_name": self.first_name.text(),
             "last_name": self.last_name.text(),
+            "alias": self.alias.text(),
             "email": self.email.text(),
             "phone": self.phone.text(),
             "company": self.company.text(),
@@ -128,8 +132,9 @@ class PersonProfileDialog(QDialog):
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(12)
 
+        alias_txt = f" ({person.alias})" if person.alias else ""
         info = QLabel(
-            f"<b>{person.full_name}</b><br>"
+            f"<b>{person.full_name}{alias_txt}</b><br>"
             f"{person.email} · {person.phone or 'sin teléfono'}<br>"
             f"{person.company or '—'} · {person.position or '—'}<br>"
             f"Etiquetas: {person.tags or '—'}"
@@ -182,7 +187,7 @@ class PersonProfileDialog(QDialog):
             dlg = PersonDialog(self, person)
             if dlg.exec() == QDialog.DialogCode.Accepted:
                 session.refresh(person)
-                for attr in ("first_name", "last_name", "email", "phone",
+                for attr in ("first_name", "last_name", "alias", "email", "phone",
                              "company", "position", "tags", "notes"):
                     setattr(self.person, attr, getattr(person, attr))
                 self.setWindowTitle(f"Perfil — {self.person.full_name}")
