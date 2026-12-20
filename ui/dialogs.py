@@ -7,11 +7,13 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QPixmap
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDateTimeEdit, QDialog, QDialogButtonBox,
     QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget, QFileDialog,
+    QPlainTextEdit, QPushButton, QSlider, QSpinBox, QTableWidget,
+    QTableWidgetItem, QVBoxLayout, QWidget, QFileDialog,
 )
 
 from controllers import attendance as att_ctrl
@@ -820,14 +822,14 @@ class MediaEntryDialog(QDialog):
 
 
 class MediaViewerDialog(QDialog):
-    """Visor de una entrada multimedia con opciones de editar/eliminar."""
+    """Visor de una entrada multimedia: imagen/vídeo reproducible + enlace."""
 
     def __init__(self, parent, entry: MediaEntry, on_changed=None) -> None:
         super().__init__(parent)
         self.entry = entry
         self.on_changed = on_changed
         self.setWindowTitle(entry.title)
-        self.resize(640, 520)
+        self.resize(720, 580)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 20, 20, 20)
@@ -839,12 +841,47 @@ class MediaViewerDialog(QDialog):
         head.setTextFormat(Qt.TextFormat.RichText)
         layout.addWidget(head)
 
-        # Imagen grande o icono
+        img_path = media_ctrl.media_abs_path(entry.image_file)
+        vid_path = media_ctrl.media_abs_path(entry.video_file)
+
+        # Imagen grande o icono (portada cuando hay vídeo)
         self.media_label = QLabel()
         self.media_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.media_label.setMinimumHeight(280)
         self.media_label.setStyleSheet("border-radius: 10px;")
         layout.addWidget(self.media_label, 1)
+
+        if img_path:
+            self._show_big_image(img_path)
+        else:
+            self.media_label.setText(f"<span style='font-size:64px'>{entry.icon}</span>")
+            self.media_label.setTextFormat(Qt.TextFormat.RichText)
+
+        # Reproductor de vídeo integrado
+        self.video_box = QWidget()
+        self.video_box.setVisible(False)
+        vbox = QVBoxLayout(self.video_box)
+        vbox.setContentsMargins(0, 0, 0, 0)
+        vbox.setSpacing(8)
+        layout.addWidget(self.video_box, 1)
+
+        if vid_path:
+            self._setup_video(vid_path)
+            if img_path:
+                # Con imagen de muestra: mostrarla hasta pulsar reproducir
+                self.video_box.setVisible(False)
+                self.media_label.setVisible(True)
+            else:
+                self.media_label.setVisible(False)
+                self.video_box.setVisible(True)
+
+        self.play_overlay_btn = None
+        if vid_path and img_path:
+            self.play_overlay_btn = QPushButton("▶  Reproducir vídeo")
+            self.play_overlay_btn.setObjectName("primary")
+            self.play_overlay_btn.setFixedHeight(38)
+            self.play_overlay_btn.clicked.connect(self._start_video)
+            layout.addWidget(self.play_overlay_btn)
 
         if entry.description:
             desc = QLabel(entry.description)
@@ -854,27 +891,16 @@ class MediaViewerDialog(QDialog):
 
         # Botones de acción
         row = QHBoxLayout()
-        img_path = media_ctrl.media_abs_path(entry.image_file)
-        vid_path = media_ctrl.media_abs_path(entry.video_file)
-
-        if img_path:
-            self._show_big_image(img_path)
-        else:
-            self.media_label.setText(f"<span style='font-size:64px'>{entry.icon}</span>")
-            self.media_label.setTextFormat(Qt.TextFormat.RichText)
-
         if vid_path:
-            btn_vid = QPushButton(f"▶ Abrir vídeo ({vid_path.name})")
-            btn_vid.clicked.connect(lambda: os.startfile(str(vid_path)))  # noqa: S606
-            row.addWidget(btn_vid)
+            btn_ext = QPushButton("↗ Abrir en app externa")
+            btn_ext.clicked.connect(lambda: os.startfile(str(vid_path)))  # noqa: S606
+            row.addWidget(btn_ext)
         if entry.link:
             btn_link = QPushButton("🔗 Abrir enlace")
             btn_link.clicked.connect(
                 lambda: QDesktopServices.openUrl(QUrl(entry.link))
             )
             row.addWidget(btn_link)
-        if not img_path and not vid_path:
-            pass
 
         btn_edit = QPushButton("✎ Editar")
         btn_edit.clicked.connect(self._edit)
@@ -888,6 +914,79 @@ class MediaViewerDialog(QDialog):
         row.addWidget(btn_delete)
         row.addWidget(btn_close)
         layout.addLayout(row)
+
+    # -- Vídeo ---------------------------------------------------------------
+    def _setup_video(self, vid_path) -> None:
+        self.player = QMediaPlayer(self)
+        self.audio = QAudioOutput(self)
+        self.player.setAudioOutput(self.audio)
+        self.video = QVideoWidget(self)
+        self.video.setMinimumHeight(300)
+        self.player.setVideoOutput(self.video)
+        self.player.setSource(QUrl.fromLocalFile(str(vid_path)))
+
+        vbox = self.video_box.layout()
+        vbox.addWidget(self.video, 1)
+
+        ctrl = QHBoxLayout()
+        ctrl.setSpacing(10)
+        self.play_btn = QPushButton("▶")
+        self.play_btn.setFixedWidth(42)
+        self.play_btn.clicked.connect(self._toggle_play)
+        self.slider = QSlider(Qt.Orientation.Horizontal)
+        self.slider.setRange(0, 0)
+        self.slider.sliderMoved.connect(self.player.setPosition)
+        self.time_label = QLabel("0:00 / 0:00")
+        self.time_label.setObjectName("muted")
+        ctrl.addWidget(self.play_btn)
+        ctrl.addWidget(self.slider, 1)
+        ctrl.addWidget(self.time_label)
+        vbox.addLayout(ctrl)
+
+        self.status_label = QLabel("")
+        self.status_label.setObjectName("muted")
+        vbox.addWidget(self.status_label)
+
+        self.player.positionChanged.connect(self._on_position)
+        self.player.durationChanged.connect(self._on_duration)
+        self.player.playbackStateChanged.connect(self._on_state)
+        self.player.mediaStatusChanged.connect(self._on_status)
+
+    def _start_video(self) -> None:
+        self.media_label.setVisible(False)
+        if self.play_overlay_btn:
+            self.play_overlay_btn.setVisible(False)
+        self.video_box.setVisible(True)
+        self.player.play()
+
+    def _toggle_play(self) -> None:
+        if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+            self.player.pause()
+        else:
+            self.player.play()
+
+    @staticmethod
+    def _fmt(ms: int) -> str:
+        s = max(0, ms // 1000)
+        return f"{s // 60}:{s % 60:02d}"
+
+    def _on_position(self, ms: int) -> None:
+        if not self.slider.isSliderDown():
+            self.slider.setValue(ms)
+        self.time_label.setText(f"{self._fmt(ms)} / {self._fmt(self.player.duration())}")
+
+    def _on_duration(self, ms: int) -> None:
+        self.slider.setRange(0, ms)
+
+    def _on_state(self, state) -> None:
+        self.play_btn.setText("⏸" if state == QMediaPlayer.PlaybackState.PlayingState else "▶")
+
+    def _on_status(self, status) -> None:
+        if status == QMediaPlayer.MediaStatus.EndOfMedia:
+            self.player.setPosition(0)
+            self.play_btn.setText("▶")
+        elif status == QMediaPlayer.MediaStatus.InvalidMedia:
+            self.status_label.setText("⚠ No se pudo reproducir este formato de vídeo.")
 
     def _show_big_image(self, path) -> None:
         pm = QPixmap(str(path))
