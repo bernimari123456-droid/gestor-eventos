@@ -995,12 +995,23 @@ class MediaViewerDialog(QDialog):
         self.play_btn = QPushButton("▶")
         self.play_btn.setFixedWidth(42)
         self.play_btn.clicked.connect(self._toggle_play)
+        ctrl.addWidget(self.play_btn)
+        if len(vid_paths) > 1:
+            self.prev_btn = QPushButton("⏮")
+            self.prev_btn.setFixedWidth(42)
+            self.prev_btn.setToolTip("Vídeo anterior")
+            self.prev_btn.clicked.connect(lambda: self._step_video(-1))
+            self.next_btn = QPushButton("⏭")
+            self.next_btn.setFixedWidth(42)
+            self.next_btn.setToolTip("Siguiente vídeo")
+            self.next_btn.clicked.connect(lambda: self._step_video(1))
+            ctrl.addWidget(self.prev_btn)
+            ctrl.addWidget(self.next_btn)
         self.slider = QSlider(Qt.Orientation.Horizontal)
         self.slider.setRange(0, 0)
         self.slider.sliderMoved.connect(self.player.setPosition)
         self.time_label = QLabel("0:00 / 0:00")
         self.time_label.setObjectName("muted")
-        ctrl.addWidget(self.play_btn)
         ctrl.addWidget(self.slider, 1)
         ctrl.addWidget(self.time_label)
         vbox.addLayout(ctrl)
@@ -1013,6 +1024,14 @@ class MediaViewerDialog(QDialog):
         self.player.durationChanged.connect(self._on_duration)
         self.player.playbackStateChanged.connect(self._on_state)
         self.player.mediaStatusChanged.connect(self._on_status)
+
+    def _step_video(self, delta: int) -> None:
+        """Salta al vídeo anterior/siguiente sin esperar a que termine."""
+        n = len(self._vid_paths)
+        if n < 2:
+            return
+        cur = self.vid_combo.currentIndex() if hasattr(self, "vid_combo") else 0
+        self.vid_combo.setCurrentIndex((cur + delta) % n)
 
     def _switch_video(self, idx: int) -> None:
         if 0 <= idx < len(self._vid_paths):
