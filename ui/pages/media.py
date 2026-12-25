@@ -61,8 +61,12 @@ class MediaCard(QFrame):
         layout.addWidget(title)
 
         badges = QHBoxLayout()
-        if media_ctrl.media_abs_path(entry.video_file):
-            v = QLabel("🎬 vídeo")
+        n_videos = sum(
+            1 for n in (entry.video_file or "").split("|")
+            if n and media_ctrl.media_abs_path(n)
+        )
+        if n_videos:
+            v = QLabel(f"🎬 vídeo" + (f" ×{n_videos}" if n_videos > 1 else ""))
             v.setStyleSheet("color: #4cc2ff; font-size: 11px;")
             badges.addWidget(v)
         if img_path:

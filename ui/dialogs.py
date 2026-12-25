@@ -11,9 +11,10 @@ from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtMultimediaWidgets import QVideoWidget
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDateTimeEdit, QDialog, QDialogButtonBox,
-    QFormLayout, QHBoxLayout, QLabel, QLineEdit, QMessageBox,
-    QPlainTextEdit, QPushButton, QSlider, QSpinBox, QTableWidget,
-    QTableWidgetItem, QVBoxLayout, QWidget, QFileDialog,
+    QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QSlider,
+    QSpinBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QFileDialog,
 )
 
 from controllers import attendance as att_ctrl
@@ -689,16 +690,13 @@ class MediaEntryDialog(QDialog):
         img_row.addWidget(btn_img)
         img_row.addWidget(btn_img_clear)
 
-        # Vídeo
-        self.video_path = QLineEdit()
-        self.video_path.setReadOnly(True)
-        self.video_path.setPlaceholderText("Sin vídeo")
+        # Vídeos (varios por entrada)
+        self._video_items = []  # ("keep", nombre_guardado) | ("new", ruta_original)
         if entry and entry.video_file:
-            p = media_ctrl.media_abs_path(entry.video_file)
-            self.video_path.setText(p.name if p else entry.video_file)
-            self._video_keep = entry.video_file
-        else:
-            self._video_keep = ""
+            for name in entry.video_file.split("|"):
+                if name:
+                    self._video_items.append(("keep", name))
+        self._video_keep = "|".join(n for k, n in self._video_items if k == "keep")
         if entry and entry.image_file:
             p = media_ctrl.media_abs_path(entry.image_file)
             self.image_path.setText(p.name if p else entry.image_file)
@@ -707,14 +705,24 @@ class MediaEntryDialog(QDialog):
         else:
             self._image_keep = ""
 
-        vid_row = QHBoxLayout()
-        btn_vid = QPushButton("Examinar…")
+        # Lista de vídeos
+        self.video_list = QListWidget()
+        self.video_list.setFixedHeight(90)
+        self._refresh_video_list()
+        vid_btns = QHBoxLayout()
+        btn_vid = QPushButton("＋ Añadir vídeo…")
         btn_vid.clicked.connect(self._pick_video)
-        btn_vid_clear = QPushButton("Quitar")
-        btn_vid_clear.clicked.connect(self._clear_video)
-        vid_row.addWidget(self.video_path, 1)
-        vid_row.addWidget(btn_vid)
-        vid_row.addWidget(btn_vid_clear)
+        btn_vid_del = QPushButton("🗑 Quitar")
+        btn_vid_del.clicked.connect(self._remove_video)
+        vid_btns.addWidget(btn_vid)
+        vid_btns.addWidget(btn_vid_del)
+        vid_btns.addStretch(1)
+        vid_widget = QWidget()
+        vid_vbox = QVBoxLayout(vid_widget)
+        vid_vbox.setContentsMargins(0, 0, 0, 0)
+        vid_vbox.setSpacing(4)
+        vid_vbox.addWidget(self.video_list)
+        vid_vbox.addLayout(vid_btns)
 
         icon_row = QHBoxLayout()
         icon_row.addWidget(self.icon)
@@ -730,7 +738,7 @@ class MediaEntryDialog(QDialog):
         form.addRow("Descripción", self.description)
         form.addRow("Imagen", img_row)
         form.addRow("", self.image_label)
-        form.addRow("Vídeo", vid_row)
+        form.addRow("Vídeos", vid_widget)
         form.addRow("Enlace", self.link)
         layout.addLayout(form)
 
@@ -771,13 +779,13 @@ class MediaEntryDialog(QDialog):
         self._image_keep = ""
         self._set_image("")
 
-    def _clear_video(self) -> None:
-        self._video_keep = ""
-        self._set_video("")
-
-    def _set_video(self, src: str) -> None:
-        self._video_src = src
-        self.video_path.setText(Path(src).name if src else "")
+    def _refresh_video_list(self) -> None:
+        self.video_list.clear()
+        for idx, (kind, val) in enumerate(self._video_items):
+            name = Path(val).name
+            text = f"{name}  (nuevo)" if kind == "new" else name
+            it = QListWidgetItem(text, self.video_list)
+            it.setData(Qt.ItemDataRole.UserRole, idx)
 
     def _pick_image(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
@@ -793,7 +801,14 @@ class MediaEntryDialog(QDialog):
             "Vídeos (*.mp4 *.avi *.mkv *.mov *.wmv *.webm *.m4v)",
         )
         if path:
-            self._set_video(path)
+            self._video_items.append(("new", path))
+            self._refresh_video_list()
+
+    def _remove_video(self) -> None:
+        row = self.video_list.currentRow()
+        if 0 <= row < len(self._video_items):
+            del self._video_items[row]
+            self._refresh_video_list()
 
     def _resolve_media(self, src: str, keep: str) -> str:
         """Devuelve el nombre de archivo a guardar: importa el nuevo o conserva el anterior."""
@@ -807,7 +822,25 @@ class MediaEntryDialog(QDialog):
         session = _session()
         try:
             image_file = self._resolve_media(self._image_src, getattr(self, "_image_keep", ""))
-            video_file = self._resolve_media(self._video_src, getattr(self, "_video_keep", ""))
+            # Resolver lista de vídeos (varios separados por |)
+            old_keep = set(filter(None, self._video_keep.split("|")))
+            video_names = []
+            for kind, val in self._video_items:
+                if kind == "keep":
+                    video_names.append(val)
+                else:
+                    stored = media_ctrl.import_media_file(val)
+                    if stored:
+                        video_names.append(stored)
+            video_file = "|".join(video_names)
+            # Borrar del disco los vídeos quitados de la lista
+            for name in old_keep - set(video_names):
+                p = media_ctrl.media_abs_path(name)
+                if p:
+                    try:
+                        p.unlink()
+                    except OSError:
+                        pass
             if self.entry:
                 fresh = session.get(MediaEntry, self.entry.id)
                 err = media_ctrl.update_entry(
@@ -851,7 +884,12 @@ class MediaViewerDialog(QDialog):
         layout.addWidget(head)
 
         img_path = media_ctrl.media_abs_path(entry.image_file)
-        vid_path = media_ctrl.media_abs_path(entry.video_file)
+        vid_paths = []
+        for n in (entry.video_file or "").split("|"):
+            p = media_ctrl.media_abs_path(n)
+            if p:
+                vid_paths.append(p)
+        has_video = bool(vid_paths)
 
         # Imagen grande o icono (portada cuando hay vídeo)
         self.media_label = QLabel()
@@ -874,8 +912,8 @@ class MediaViewerDialog(QDialog):
         vbox.setSpacing(8)
         layout.addWidget(self.video_box, 1)
 
-        if vid_path:
-            self._setup_video(vid_path)
+        if has_video:
+            self._setup_video(vid_paths)
             if img_path:
                 # Con imagen de muestra: mostrarla hasta pulsar reproducir
                 self.video_box.setVisible(False)
@@ -885,8 +923,10 @@ class MediaViewerDialog(QDialog):
                 self.video_box.setVisible(True)
 
         self.play_overlay_btn = None
-        if vid_path and img_path:
-            self.play_overlay_btn = QPushButton("▶  Reproducir vídeo")
+        if has_video and img_path:
+            n = len(vid_paths)
+            self.play_overlay_btn = QPushButton(
+                f"▶  Reproducir vídeo" + (f" ({n})" if n > 1 else ""))
             self.play_overlay_btn.setObjectName("primary")
             self.play_overlay_btn.setFixedHeight(38)
             self.play_overlay_btn.clicked.connect(self._start_video)
@@ -900,9 +940,10 @@ class MediaViewerDialog(QDialog):
 
         # Botones de acción
         row = QHBoxLayout()
-        if vid_path:
+        if has_video:
             btn_ext = QPushButton("↗ Abrir en app externa")
-            btn_ext.clicked.connect(lambda: os.startfile(str(vid_path)))  # noqa: S606
+            btn_ext.clicked.connect(
+                lambda: os.startfile(str(self._current_video())))  # noqa: S606
             row.addWidget(btn_ext)
         if entry.link:
             btn_link = QPushButton("🔗 Abrir enlace")
@@ -925,16 +966,28 @@ class MediaViewerDialog(QDialog):
         layout.addLayout(row)
 
     # -- Vídeo ---------------------------------------------------------------
-    def _setup_video(self, vid_path) -> None:
+    def _current_video(self):
+        idx = self.vid_combo.currentIndex() if hasattr(self, "vid_combo") else 0
+        return self._vid_paths[max(0, min(idx, len(self._vid_paths) - 1))]
+
+    def _setup_video(self, vid_paths) -> None:
+        self._vid_paths = list(vid_paths)
         self.player = QMediaPlayer(self)
         self.audio = QAudioOutput(self)
         self.player.setAudioOutput(self.audio)
         self.video = QVideoWidget(self)
         self.video.setMinimumHeight(300)
         self.player.setVideoOutput(self.video)
-        self.player.setSource(QUrl.fromLocalFile(str(vid_path)))
+        self.player.setSource(QUrl.fromLocalFile(str(vid_paths[0])))
 
         vbox = self.video_box.layout()
+        # Selector si hay varios vídeos
+        if len(vid_paths) > 1:
+            self.vid_combo = QComboBox()
+            for i, p in enumerate(vid_paths, 1):
+                self.vid_combo.addItem(f"Vídeo {i} — {p.name}", i - 1)
+            self.vid_combo.currentIndexChanged.connect(self._switch_video)
+            vbox.addWidget(self.vid_combo)
         vbox.addWidget(self.video, 1)
 
         ctrl = QHBoxLayout()
@@ -960,6 +1013,12 @@ class MediaViewerDialog(QDialog):
         self.player.durationChanged.connect(self._on_duration)
         self.player.playbackStateChanged.connect(self._on_state)
         self.player.mediaStatusChanged.connect(self._on_status)
+
+    def _switch_video(self, idx: int) -> None:
+        if 0 <= idx < len(self._vid_paths):
+            self.player.setSource(QUrl.fromLocalFile(str(self._vid_paths[idx])))
+            if self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState:
+                self.player.play()
 
     def _start_video(self) -> None:
         self.media_label.setVisible(False)

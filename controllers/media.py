@@ -93,7 +93,10 @@ def update_entry(session: Session, entry: MediaEntry, title: str, description: s
 
 def delete_entry(session: Session, entry: MediaEntry) -> None:
     """Elimina la entrada y borra sus archivos multimedia asociados."""
-    for stored in (entry.image_file, entry.video_file):
+    stored_names = [entry.image_file] + [
+        n for n in (entry.video_file or "").split("|") if n
+    ]
+    for stored in stored_names:
         p = media_abs_path(stored)
         if p:
             try:
