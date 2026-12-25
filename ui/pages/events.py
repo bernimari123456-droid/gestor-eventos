@@ -72,6 +72,7 @@ class EventsPage(QWidget):
         self.refresh()
 
     def refresh(self) -> None:
+        self.session.expire_all()
         self._events = ev_ctrl.list_events(self.session)
         self.table.setRowCount(len(self._events))
         for row, e in enumerate(self._events):

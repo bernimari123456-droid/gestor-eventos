@@ -84,6 +84,7 @@ class PeoplePage(QWidget):
         self.tag_filter.blockSignals(False)
 
     def refresh(self) -> None:
+        self.session.expire_all()
         self._people = ppl_ctrl.search_people(
             self.session, self.search.text(), self.tag_filter.currentData()
         )

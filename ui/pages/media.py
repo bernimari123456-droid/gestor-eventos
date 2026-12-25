@@ -134,6 +134,7 @@ class MediaSectionPage(QWidget):
         return self.count_label
 
     def refresh(self) -> None:
+        self.session.expire_all()
         # Limpiar rejilla
         while self.grid.count():
             item = self.grid.takeAt(0)

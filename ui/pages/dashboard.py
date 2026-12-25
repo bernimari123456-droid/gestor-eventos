@@ -46,6 +46,7 @@ class DashboardPage(QWidget):
         self.refresh()
 
     def refresh(self) -> None:
+        self.session.expire_all()
         ppl_count = ppl_ctrl.count_people(self.session)
         upcoming = ev_ctrl.count_upcoming(self.session)
         rate = ev_ctrl.average_attendance_rate(self.session)
