@@ -439,17 +439,6 @@ def open_media_viewer(parent, entry_id, on_done):
     if data["description"]:
         content.add_widget(Label(text=data["description"], font_size=sp(13),
                                  color=(0.8, 0.8, 0.8, 1)))
-    contact = []
-    if data["ref_id"]:
-        contact.append(f"ID: {data['ref_id']}")
-    if data["phone"]:
-        contact.append(f"📞 {data['phone']}")
-    if data["email"]:
-        contact.append(f"✉ {data['email']}")
-    if contact:
-        content.add_widget(Label(text="   ·   ".join(contact), font_size=sp(12),
-                                 color=(0.55, 0.75, 1, 1)))
-
     row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
     if data["link"]:
         b_link = Button(text="🔗 Abrir enlace")

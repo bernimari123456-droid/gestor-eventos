@@ -910,19 +910,6 @@ class MediaViewerDialog(QDialog):
             desc.setObjectName("muted")
             layout.addWidget(desc)
 
-        # Datos de contacto
-        contact = []
-        if entry.ref_id:
-            contact.append(f"ID: {entry.ref_id}")
-        if entry.phone:
-            contact.append(f"📞 {entry.phone}")
-        if entry.email:
-            contact.append(f"✉ {entry.email}")
-        if contact:
-            cl = QLabel("&nbsp;&nbsp;·&nbsp;&nbsp;".join(contact))
-            cl.setStyleSheet("color:#8ab4f8; font-size:12px;")
-            layout.addWidget(cl)
-
         # Botones de acción
         row = QHBoxLayout()
         if vid_path:
