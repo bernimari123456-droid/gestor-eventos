@@ -113,6 +113,11 @@ class MediaSectionPage(QWidget):
         self.btn_view.setObjectName("flat")
         self.btn_view.clicked.connect(self._toggle_view)
         header.add_widget(self.btn_view)
+        self.btn_open = QPushButton("👁 Abrir")
+        self.btn_open.setObjectName("flat")
+        self.btn_open.setEnabled(False)
+        self.btn_open.clicked.connect(self._open_selected)
+        header.add_widget(self.btn_open)
         btn_add = QPushButton(f"＋ Añadir a {section_title}")
         btn_add.setObjectName("primary")
         btn_add.clicked.connect(self._add_entry)
@@ -147,8 +152,8 @@ class MediaSectionPage(QWidget):
         header_view.setStretchLastSection(True)
         for col, w in enumerate((220, 90, 130, 200, 160, 90, 260)):
             self.table.setColumnWidth(col, w)
-        self.table.cellDoubleClicked.connect(self._open_row)
         self.table.itemChanged.connect(self._on_cell_changed)
+        self.table.itemSelectionChanged.connect(self._sync_open_btn)
         self._loading_table = False
         self.views.addWidget(self.table)
 
@@ -251,6 +256,14 @@ class MediaSectionPage(QWidget):
             item.setText(getattr(entry, attr) or "")
             from PySide6.QtWidgets import QMessageBox
             QMessageBox.warning(self, "Error", f"No se pudo guardar: {exc}")
+
+    def _sync_open_btn(self) -> None:
+        self.btn_open.setEnabled(bool(self.table.selectedItems()))
+
+    def _open_selected(self) -> None:
+        rows = {i.row() for i in self.table.selectedItems()}
+        if rows:
+            self._open_row(min(rows), 0)
 
     def _open_row(self, row: int, _col: int) -> None:
         item = self.table.item(row, 0)
