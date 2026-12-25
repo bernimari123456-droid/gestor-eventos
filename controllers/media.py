@@ -55,7 +55,8 @@ def list_entries(session: Session, section: str) -> list[MediaEntry]:
 
 def create_entry(session: Session, section: str, title: str, description: str,
                  icon: str, image_file: str = "", video_file: str = "",
-                 link: str = "") -> tuple[MediaEntry | None, str | None]:
+                 link: str = "", phone: str = "", email: str = "",
+                 ref_id: str = "") -> tuple[MediaEntry | None, str | None]:
     if not title.strip():
         return None, "El título es obligatorio."
     if section not in SECTIONS:
@@ -63,7 +64,8 @@ def create_entry(session: Session, section: str, title: str, description: str,
     entry = MediaEntry(
         section=section, title=title.strip(), description=description.strip(),
         icon=icon.strip() or "📄", image_file=image_file, video_file=video_file,
-        link=link.strip(),
+        link=link.strip(), phone=phone.strip(), email=email.strip(),
+        ref_id=ref_id.strip(),
     )
     session.add(entry)
     session.commit()
@@ -72,7 +74,8 @@ def create_entry(session: Session, section: str, title: str, description: str,
 
 def update_entry(session: Session, entry: MediaEntry, title: str, description: str,
                  icon: str, image_file: str = "", video_file: str = "",
-                 link: str = "") -> str | None:
+                 link: str = "", phone: str = "", email: str = "",
+                 ref_id: str = "") -> str | None:
     if not title.strip():
         return "El título es obligatorio."
     entry.title = title.strip()
@@ -81,6 +84,9 @@ def update_entry(session: Session, entry: MediaEntry, title: str, description: s
     entry.image_file = image_file
     entry.video_file = video_file
     entry.link = link.strip()
+    entry.phone = phone.strip()
+    entry.email = email.strip()
+    entry.ref_id = ref_id.strip()
     session.commit()
     return None
 

@@ -725,6 +725,14 @@ class MediaEntryDialog(QDialog):
         self.link = QLineEdit(entry.link if entry else "")
         self.link.setPlaceholderText("https://… (opcional)")
 
+        # Datos de contacto
+        self.phone = QLineEdit(entry.phone if entry else "")
+        self.phone.setPlaceholderText("Teléfono (opcional)")
+        self.email = QLineEdit(entry.email if entry else "")
+        self.email.setPlaceholderText("Gmail / correo (opcional)")
+        self.ref_id = QLineEdit(entry.ref_id if entry else "")
+        self.ref_id.setPlaceholderText("ID propio (opcional)")
+
         form.addRow("Título *", self.title)
         form.addRow("Icono", icon_row)
         form.addRow("Descripción", self.description)
@@ -732,6 +740,9 @@ class MediaEntryDialog(QDialog):
         form.addRow("", self.image_label)
         form.addRow("Vídeo", vid_row)
         form.addRow("Enlace", self.link)
+        form.addRow("Teléfono", self.phone)
+        form.addRow("Gmail", self.email)
+        form.addRow("ID", self.ref_id)
         layout.addLayout(form)
 
         buttons = QDialogButtonBox(
@@ -813,11 +824,13 @@ class MediaEntryDialog(QDialog):
                 err = media_ctrl.update_entry(
                     session, fresh, self.title.text(), self.description.toPlainText(),
                     self.icon.text(), image_file, video_file, self.link.text(),
+                    self.phone.text(), self.email.text(), self.ref_id.text(),
                 )
             else:
                 _, err = media_ctrl.create_entry(
                     session, self.section, self.title.text(), self.description.toPlainText(),
                     self.icon.text(), image_file, video_file, self.link.text(),
+                    self.phone.text(), self.email.text(), self.ref_id.text(),
                 )
             if err:
                 QMessageBox.warning(self, "Datos inválidos", err)
@@ -896,6 +909,19 @@ class MediaViewerDialog(QDialog):
             desc.setWordWrap(True)
             desc.setObjectName("muted")
             layout.addWidget(desc)
+
+        # Datos de contacto
+        contact = []
+        if entry.ref_id:
+            contact.append(f"ID: {entry.ref_id}")
+        if entry.phone:
+            contact.append(f"📞 {entry.phone}")
+        if entry.email:
+            contact.append(f"✉ {entry.email}")
+        if contact:
+            cl = QLabel("&nbsp;&nbsp;·&nbsp;&nbsp;".join(contact))
+            cl.setStyleSheet("color:#8ab4f8; font-size:12px;")
+            layout.addWidget(cl)
 
         # Botones de acción
         row = QHBoxLayout()

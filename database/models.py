@@ -149,4 +149,7 @@ class MediaEntry(Base):
     image_file: Mapped[str] = mapped_column(String(300), default="")   # nombre en carpeta media/
     video_file: Mapped[str] = mapped_column(String(300), default="")
     link: Mapped[str] = mapped_column(String(500), default="")         # URL externa
+    phone: Mapped[str] = mapped_column(String(50), default="")
+    email: Mapped[str] = mapped_column(String(200), default="")
+    ref_id: Mapped[str] = mapped_column(String(50), default="")        # ID propio de la agencia
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

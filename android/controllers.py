@@ -54,13 +54,15 @@ def list_entries(session: Session, section: str) -> list[MediaEntry]:
 
 def create_entry(session: Session, section: str, title: str, description: str,
                  icon: str, image_file: str = "", video_file: str = "",
-                 link: str = "") -> MediaEntry | None:
+                 link: str = "", phone: str = "", email: str = "",
+                 ref_id: str = "") -> MediaEntry | None:
     if not title.strip() or section not in SECTIONS:
         return None
     e = MediaEntry(
         section=section, title=title.strip(), description=description.strip(),
         icon=icon.strip() or "📄", image_file=image_file, video_file=video_file,
-        link=link.strip(),
+        link=link.strip(), phone=phone.strip(), email=email.strip(),
+        ref_id=ref_id.strip(),
     )
     session.add(e)
     session.commit()
@@ -69,13 +71,17 @@ def create_entry(session: Session, section: str, title: str, description: str,
 
 def update_entry(session: Session, entry: MediaEntry, title: str, description: str,
                  icon: str, image_file: str = "", video_file: str = "",
-                 link: str = "") -> None:
+                 link: str = "", phone: str = "", email: str = "",
+                 ref_id: str = "") -> None:
     entry.title = title.strip()
     entry.description = description.strip()
     entry.icon = icon.strip() or "📄"
     entry.image_file = image_file
     entry.video_file = video_file
     entry.link = link.strip()
+    entry.phone = phone.strip()
+    entry.email = email.strip()
+    entry.ref_id = ref_id.strip()
     session.commit()
 
 

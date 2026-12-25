@@ -279,17 +279,22 @@ def open_entry_form(parent, section_key, entry_id, on_done):
     entry = s.get(MediaEntry, entry_id) if entry_id else None
     if entry:
         data = {k: getattr(entry, k) for k in
-                ("title", "description", "icon", "image_file", "video_file", "link")}
+                ("title", "description", "icon", "image_file", "video_file",
+                 "link", "phone", "email", "ref_id")}
         s.close()
     else:
         data = {"title": "", "description": "", "icon": "📄",
-                "image_file": "", "video_file": "", "link": ""}
+                "image_file": "", "video_file": "", "link": "",
+                "phone": "", "email": "", "ref_id": ""}
         s.close()
 
     f_title = field("Título *", data["title"])
     f_icon = field("Icono (emoji)", data["icon"])
     f_desc = field("Descripción", data["description"], multiline=True)
     f_link = field("Enlace (https://…)", data["link"])
+    f_phone = field("Teléfono", data["phone"])
+    f_email = field("Gmail / correo", data["email"])
+    f_ref = field("ID", data["ref_id"])
 
     state = {"image": data["image_file"], "video": data["video_file"],
              "image_src": "", "video_src": ""}
@@ -320,7 +325,8 @@ def open_entry_form(parent, section_key, entry_id, on_done):
     btn_img.bind(on_press=lambda *_: pick("image"))
     btn_vid.bind(on_press=lambda *_: pick("video"))
 
-    content = [f_title, f_icon, f_desc, f_image, btn_img, f_video, btn_vid, f_link]
+    content = [f_title, f_icon, f_desc, f_image, btn_img, f_video, btn_vid,
+               f_link, f_phone, f_email, f_ref]
 
     def save(*_):
         s = session()
@@ -329,11 +335,13 @@ def open_entry_form(parent, section_key, entry_id, on_done):
                 e = s.get(MediaEntry, entry_id)
                 update_entry(s, e, f_title.field.text, f_desc.field.text,
                              f_icon.field.text, state["image"], state["video"],
-                             f_link.field.text)
+                             f_link.field.text, f_phone.field.text,
+                             f_email.field.text, f_ref.field.text)
             else:
                 create_entry(s, section_key, f_title.field.text, f_desc.field.text,
                              f_icon.field.text, state["image"], state["video"],
-                             f_link.field.text)
+                             f_link.field.text, f_phone.field.text,
+                             f_email.field.text, f_ref.field.text)
         finally:
             s.close()
         pop.dismiss()
@@ -390,7 +398,7 @@ def open_media_viewer(parent, entry_id, on_done):
         return
     data = {k: getattr(entry, k) for k in
             ("id", "section", "title", "description", "icon",
-             "image_file", "video_file", "link")}
+             "image_file", "video_file", "link", "phone", "email", "ref_id")}
     s.close()
 
     content = BoxLayout(orientation="vertical", spacing=dp(8))
@@ -431,6 +439,16 @@ def open_media_viewer(parent, entry_id, on_done):
     if data["description"]:
         content.add_widget(Label(text=data["description"], font_size=sp(13),
                                  color=(0.8, 0.8, 0.8, 1)))
+    contact = []
+    if data["ref_id"]:
+        contact.append(f"ID: {data['ref_id']}")
+    if data["phone"]:
+        contact.append(f"📞 {data['phone']}")
+    if data["email"]:
+        contact.append(f"✉ {data['email']}")
+    if contact:
+        content.add_widget(Label(text="   ·   ".join(contact), font_size=sp(12),
+                                 color=(0.55, 0.75, 1, 1)))
 
     row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(8))
     if data["link"]:

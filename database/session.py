@@ -74,7 +74,12 @@ def init_db() -> None:
 
 
 MIGRATIONS = {
-    "media_entries": [("link", "VARCHAR(500) DEFAULT ''")],
+    "media_entries": [
+        ("link", "VARCHAR(500) DEFAULT ''"),
+        ("phone", "VARCHAR(50) DEFAULT ''"),
+        ("email", "VARCHAR(200) DEFAULT ''"),
+        ("ref_id", "VARCHAR(50) DEFAULT ''"),
+    ],
     "people": [("alias", "VARCHAR(150) DEFAULT ''")],
 }
 
