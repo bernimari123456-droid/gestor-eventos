@@ -140,9 +140,9 @@ class MediaSectionPage(QWidget):
         self.views.addWidget(self.scroll)
 
         # Vista de tabla con columnas
-        self.table = QTableWidget(0, 7)
+        self.table = QTableWidget(0, 6)
         self.table.setHorizontalHeaderLabels(
-            ["Nombre", "ID", "Teléfono", "Gmail", "Enlace", "Archivos", "Descripción"]
+            ["Nombre", "ID", "Teléfono", "Gmail", "Enlace", "Descripción"]
         )
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
@@ -150,7 +150,7 @@ class MediaSectionPage(QWidget):
         header_view = self.table.horizontalHeader()
         header_view.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
         header_view.setStretchLastSection(True)
-        for col, w in enumerate((220, 90, 130, 200, 160, 90, 260)):
+        for col, w in enumerate((220, 90, 130, 200, 160, 300)):
             self.table.setColumnWidth(col, w)
         self.table.itemChanged.connect(self._on_cell_changed)
         self.table.itemSelectionChanged.connect(self._sync_open_btn)
@@ -184,19 +184,12 @@ class MediaSectionPage(QWidget):
         self._loading_table = True
         self.table.setRowCount(len(entries))
         for row, e in enumerate(entries):
-            files = " ".join(x for x in (
-                "🖼" if media_ctrl.media_abs_path(e.image_file) else "",
-                "🎬" if media_ctrl.media_abs_path(e.video_file) else "",
-                "🔗" if e.link else "",
-            ) if x) or "—"
             values = [
                 e.title, e.ref_id or "—", e.phone or "—", e.email or "—",
-                e.link or "—", files, (e.description or "").replace("\n", " "),
+                e.link or "—", (e.description or "").replace("\n", " "),
             ]
             for col, val in enumerate(values):
                 item = QTableWidgetItem(val)
-                if col == 5:  # Archivos: solo lectura
-                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 if col == 0:
                     item.setData(Qt.ItemDataRole.UserRole, e.id)
                 self.table.setItem(row, col, item)
@@ -228,7 +221,7 @@ class MediaSectionPage(QWidget):
 
     # Columna -> atributo del modelo
     _COL_ATTRS = {0: "title", 1: "ref_id", 2: "phone",
-                  3: "email", 4: "link", 6: "description"}
+                  3: "email", 4: "link", 5: "description"}
 
     def _on_cell_changed(self, item: QTableWidgetItem) -> None:
         """Guarda en la BD el texto editado directamente en la tabla."""

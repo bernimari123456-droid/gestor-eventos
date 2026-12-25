@@ -34,7 +34,7 @@ class MainWindow(QWidget):
         self.resize(1180, 720)
 
         settings = QSettings(ORG, APP)
-        self._theme = settings.value("theme", "dark")
+        self._theme = settings.value("theme", "light")
         self._font_size = int(settings.value("font_size", 13))
 
         # Orden de secciones guardado (o el predeterminado)
