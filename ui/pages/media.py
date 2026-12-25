@@ -140,7 +140,6 @@ class MediaSectionPage(QWidget):
             ["Nombre", "ID", "Teléfono", "Gmail", "Enlace", "Archivos", "Descripción"]
         )
         self.table.verticalHeader().setVisible(False)
-        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setAlternatingRowColors(True)
         header_view = self.table.horizontalHeader()
@@ -149,6 +148,8 @@ class MediaSectionPage(QWidget):
         for col, w in enumerate((220, 90, 130, 200, 160, 90, 260)):
             self.table.setColumnWidth(col, w)
         self.table.cellDoubleClicked.connect(self._open_row)
+        self.table.itemChanged.connect(self._on_cell_changed)
+        self._loading_table = False
         self.views.addWidget(self.table)
 
         layout.addWidget(self.views, 1)
@@ -175,6 +176,7 @@ class MediaSectionPage(QWidget):
         self.count_label.setText(f"{len(entries)} elemento(s)")
 
         # Vista tabla
+        self._loading_table = True
         self.table.setRowCount(len(entries))
         for row, e in enumerate(entries):
             files = " ".join(x for x in (
@@ -188,9 +190,12 @@ class MediaSectionPage(QWidget):
             ]
             for col, val in enumerate(values):
                 item = QTableWidgetItem(val)
+                if col == 5:  # Archivos: solo lectura
+                    item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 if col == 0:
                     item.setData(Qt.ItemDataRole.UserRole, e.id)
                 self.table.setItem(row, col, item)
+        self._loading_table = False
 
         # Vista tarjetas
         if not entries:
@@ -215,6 +220,37 @@ class MediaSectionPage(QWidget):
         self.views.setCurrentIndex(1 if self._view_mode == "table" else 0)
         self.btn_view.setText("▦ Vista tarjetas" if self._view_mode == "table"
                               else "☰ Vista tabla")
+
+    # Columna -> atributo del modelo
+    _COL_ATTRS = {0: "title", 1: "ref_id", 2: "phone",
+                  3: "email", 4: "link", 6: "description"}
+
+    def _on_cell_changed(self, item: QTableWidgetItem) -> None:
+        """Guarda en la BD el texto editado directamente en la tabla."""
+        if self._loading_table or item.column() not in self._COL_ATTRS:
+            return
+        row_item = self.table.item(item.row(), 0)
+        if not row_item:
+            return
+        entry_id = row_item.data(Qt.ItemDataRole.UserRole)
+        entry = next((e for e in getattr(self, "_entries", []) if e.id == entry_id), None)
+        if not entry:
+            return
+        attr = self._COL_ATTRS[item.column()]
+        new_val = item.text().strip()
+        if new_val == "—":
+            new_val = ""
+        if attr == "title" and not new_val:
+            item.setText(entry.title)  # el título no puede quedar vacío
+            return
+        try:
+            setattr(entry, attr, new_val)
+            self.session.commit()
+        except Exception as exc:  # noqa: BLE001
+            self.session.rollback()
+            item.setText(getattr(entry, attr) or "")
+            from PySide6.QtWidgets import QMessageBox
+            QMessageBox.warning(self, "Error", f"No se pudo guardar: {exc}")
 
     def _open_row(self, row: int, _col: int) -> None:
         item = self.table.item(row, 0)
