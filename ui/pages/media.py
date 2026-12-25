@@ -4,8 +4,9 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (
-    QFrame, QGridLayout, QHBoxLayout, QLabel, QPushButton,
-    QScrollArea, QVBoxLayout, QWidget,
+    QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QPushButton,
+    QScrollArea, QStackedWidget, QTableWidget, QTableWidgetItem,
+    QVBoxLayout, QWidget,
 )
 
 from controllers import media as media_ctrl
@@ -108,13 +109,20 @@ class MediaSectionPage(QWidget):
 
         header = SectionHeader(section_title, accent=self.accent)
         header.add_widget(self._count_label())
+        self.btn_view = QPushButton("☰ Vista tabla")
+        self.btn_view.setObjectName("flat")
+        self.btn_view.clicked.connect(self._toggle_view)
+        header.add_widget(self.btn_view)
         btn_add = QPushButton(f"＋ Añadir a {section_title}")
         btn_add.setObjectName("primary")
         btn_add.clicked.connect(self._add_entry)
         header.add_widget(btn_add)
         layout.addWidget(header)
 
-        # Área con scroll y rejilla
+        # Contenedor con dos vistas: tarjetas y tabla
+        self.views = QStackedWidget()
+
+        # Vista de tarjetas con scroll y rejilla
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -124,7 +132,27 @@ class MediaSectionPage(QWidget):
         self.grid.setSpacing(16)
         self.grid.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
         self.scroll.setWidget(self.grid_host)
-        layout.addWidget(self.scroll, 1)
+        self.views.addWidget(self.scroll)
+
+        # Vista de tabla con columnas
+        self.table = QTableWidget(0, 7)
+        self.table.setHorizontalHeaderLabels(
+            ["Nombre", "ID", "Teléfono", "Gmail", "Enlace", "Archivos", "Descripción"]
+        )
+        self.table.verticalHeader().setVisible(False)
+        self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setAlternatingRowColors(True)
+        header_view = self.table.horizontalHeader()
+        header_view.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)
+        header_view.setStretchLastSection(True)
+        for col, w in enumerate((220, 90, 130, 200, 160, 90, 260)):
+            self.table.setColumnWidth(col, w)
+        self.table.cellDoubleClicked.connect(self._open_row)
+        self.views.addWidget(self.table)
+
+        layout.addWidget(self.views, 1)
+        self._view_mode = "cards"
 
         self.refresh()
 
@@ -143,8 +171,28 @@ class MediaSectionPage(QWidget):
                 w.deleteLater()
 
         entries = media_ctrl.list_entries(self.session, self.section_key)
+        self._entries = entries
         self.count_label.setText(f"{len(entries)} elemento(s)")
 
+        # Vista tabla
+        self.table.setRowCount(len(entries))
+        for row, e in enumerate(entries):
+            files = " ".join(x for x in (
+                "🖼" if media_ctrl.media_abs_path(e.image_file) else "",
+                "🎬" if media_ctrl.media_abs_path(e.video_file) else "",
+                "🔗" if e.link else "",
+            ) if x) or "—"
+            values = [
+                e.title, e.ref_id or "—", e.phone or "—", e.email or "—",
+                e.link or "—", files, (e.description or "").replace("\n", " "),
+            ]
+            for col, val in enumerate(values):
+                item = QTableWidgetItem(val)
+                if col == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, e.id)
+                self.table.setItem(row, col, item)
+
+        # Vista tarjetas
         if not entries:
             empty = QLabel(
                 f"<div style='text-align:center; padding:60px;'>"
@@ -161,6 +209,21 @@ class MediaSectionPage(QWidget):
         for i, entry in enumerate(entries):
             card = MediaCard(entry, self.accent, self._open_entry)
             self.grid.addWidget(card, i // cols, i % cols)
+
+    def _toggle_view(self) -> None:
+        self._view_mode = "table" if self._view_mode == "cards" else "cards"
+        self.views.setCurrentIndex(1 if self._view_mode == "table" else 0)
+        self.btn_view.setText("▦ Vista tarjetas" if self._view_mode == "table"
+                              else "☰ Vista tabla")
+
+    def _open_row(self, row: int, _col: int) -> None:
+        item = self.table.item(row, 0)
+        if not item:
+            return
+        entry_id = item.data(Qt.ItemDataRole.UserRole)
+        entry = next((e for e in getattr(self, "_entries", []) if e.id == entry_id), None)
+        if entry:
+            self._open_entry(entry)
 
     def _columns(self) -> int:
         width = max(400, self.scroll.viewport().width() - 20)
