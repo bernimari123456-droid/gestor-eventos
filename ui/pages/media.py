@@ -45,7 +45,7 @@ class MediaCard(QFrame):
                 Qt.TransformationMode.SmoothTransformation,
             )
             thumb.setPixmap(pm)
-            thumb.setStyleSheet("background: #1b1b1b; border-radius: 8px;")
+            thumb.setStyleSheet("background: transparent; border-radius: 8px;")
         else:
             thumb.setText(f"<span style='font-size:52px'>{entry.icon}</span>")
             thumb.setTextFormat(Qt.TextFormat.RichText)
