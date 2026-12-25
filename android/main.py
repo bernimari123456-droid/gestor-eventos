@@ -292,9 +292,6 @@ def open_entry_form(parent, section_key, entry_id, on_done):
     f_icon = field("Icono (emoji)", data["icon"])
     f_desc = field("Descripción", data["description"], multiline=True)
     f_link = field("Enlace (https://…)", data["link"])
-    f_phone = field("Teléfono", data["phone"])
-    f_email = field("Gmail / correo", data["email"])
-    f_ref = field("ID", data["ref_id"])
 
     state = {"image": data["image_file"], "video": data["video_file"],
              "image_src": "", "video_src": ""}
@@ -325,8 +322,7 @@ def open_entry_form(parent, section_key, entry_id, on_done):
     btn_img.bind(on_press=lambda *_: pick("image"))
     btn_vid.bind(on_press=lambda *_: pick("video"))
 
-    content = [f_title, f_icon, f_desc, f_image, btn_img, f_video, btn_vid,
-               f_link, f_phone, f_email, f_ref]
+    content = [f_title, f_icon, f_desc, f_image, btn_img, f_video, btn_vid, f_link]
 
     def save(*_):
         s = session()
@@ -335,13 +331,11 @@ def open_entry_form(parent, section_key, entry_id, on_done):
                 e = s.get(MediaEntry, entry_id)
                 update_entry(s, e, f_title.field.text, f_desc.field.text,
                              f_icon.field.text, state["image"], state["video"],
-                             f_link.field.text, f_phone.field.text,
-                             f_email.field.text, f_ref.field.text)
+                             f_link.field.text, e.phone, e.email, e.ref_id)
             else:
                 create_entry(s, section_key, f_title.field.text, f_desc.field.text,
                              f_icon.field.text, state["image"], state["video"],
-                             f_link.field.text, f_phone.field.text,
-                             f_email.field.text, f_ref.field.text)
+                             f_link.field.text)
         finally:
             s.close()
         pop.dismiss()
