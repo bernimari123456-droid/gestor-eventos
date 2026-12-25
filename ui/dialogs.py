@@ -684,7 +684,7 @@ class MediaEntryDialog(QDialog):
         btn_img = QPushButton("Examinar…")
         btn_img.clicked.connect(self._pick_image)
         btn_img_clear = QPushButton("Quitar")
-        btn_img_clear.clicked.connect(lambda: self._set_image(""))
+        btn_img_clear.clicked.connect(self._clear_image)
         img_row.addWidget(self.image_path, 1)
         img_row.addWidget(btn_img)
         img_row.addWidget(btn_img_clear)
@@ -711,7 +711,7 @@ class MediaEntryDialog(QDialog):
         btn_vid = QPushButton("Examinar…")
         btn_vid.clicked.connect(self._pick_video)
         btn_vid_clear = QPushButton("Quitar")
-        btn_vid_clear.clicked.connect(lambda: self._set_video(""))
+        btn_vid_clear.clicked.connect(self._clear_video)
         vid_row.addWidget(self.video_path, 1)
         vid_row.addWidget(btn_vid)
         vid_row.addWidget(btn_vid_clear)
@@ -766,6 +766,14 @@ class MediaEntryDialog(QDialog):
         else:
             self.image_path.setText("")
             self._set_image_placeholder()
+
+    def _clear_image(self) -> None:
+        self._image_keep = ""
+        self._set_image("")
+
+    def _clear_video(self) -> None:
+        self._video_keep = ""
+        self._set_video("")
 
     def _set_video(self, src: str) -> None:
         self._video_src = src
@@ -852,7 +860,7 @@ class MediaViewerDialog(QDialog):
         layout.addWidget(self.media_label, 1)
 
         if img_path:
-            self._show_big_image(img_path)
+            self._show_big_image(img_path, entry.icon)
         else:
             self.media_label.setText(f"<span style='font-size:64px'>{entry.icon}</span>")
             self.media_label.setTextFormat(Qt.TextFormat.RichText)
@@ -988,13 +996,16 @@ class MediaViewerDialog(QDialog):
         elif status == QMediaPlayer.MediaStatus.InvalidMedia:
             self.status_label.setText("⚠ No se pudo reproducir este formato de vídeo.")
 
-    def _show_big_image(self, path) -> None:
+    def _show_big_image(self, path, icon: str = "📄") -> None:
         pm = QPixmap(str(path))
         if not pm.isNull():
             self.media_label.setPixmap(pm.scaled(
                 580, 360, Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation,
             ))
+        else:
+            self.media_label.setText(f"<span style='font-size:64px'>{icon}</span>")
+            self.media_label.setTextFormat(Qt.TextFormat.RichText)
 
     def _edit(self) -> None:
         dlg = MediaEntryDialog(self, self.entry.section, self.entry)

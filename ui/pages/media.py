@@ -38,13 +38,14 @@ class MediaCard(QFrame):
         thumb.setFixedHeight(140)
         thumb.setAlignment(Qt.AlignmentFlag.AlignCenter)
         img_path = media_ctrl.media_abs_path(entry.image_file)
-        if img_path:
-            pm = QPixmap(str(img_path)).scaled(
-                216, 140, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+        pm = QPixmap(str(img_path)) if img_path else QPixmap()
+        if not pm.isNull():
+            pm = pm.scaled(
+                216, 140, Qt.AspectRatioMode.KeepAspectRatio,
                 Qt.TransformationMode.SmoothTransformation,
             )
             thumb.setPixmap(pm)
-            thumb.setStyleSheet("border-radius: 8px;")
+            thumb.setStyleSheet("background: #1b1b1b; border-radius: 8px;")
         else:
             thumb.setText(f"<span style='font-size:52px'>{entry.icon}</span>")
             thumb.setTextFormat(Qt.TextFormat.RichText)
